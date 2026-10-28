@@ -10,6 +10,34 @@ Plataforma web para descubrir y difundir eventos y actividades en Uruguay. Proye
 | `web/` | Aplicación web en React |
 | `docs/` | Documento del proyecto |
 
+## Ejecución local
+
+Requisitos: Java 21, Maven, Node 22 y MySQL 8.
+
+Servidor (queda en http://localhost:8080; la documentación de la API, en http://localhost:8080/api/docs/ui):
+
+```bash
+cd api
+mvn spring-boot:run
+```
+
+La conexión a la base se configura con las variables de entorno `DB_URL`, `DB_USERNAME` y `DB_PASSWORD` (por defecto, `jdbc:mysql://localhost:3306/plan` con el usuario `plan`).
+
+Aplicación web (queda en http://localhost:5173 y deriva las solicitudes a `/api` al servidor):
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Pruebas del servidor con informe de cobertura (en `api/target/site/jacoco/index.html`):
+
+```bash
+cd api
+mvn verify
+```
+
 ## Forma de trabajo
 
 - La rama `main` contiene siempre una versión que funciona.

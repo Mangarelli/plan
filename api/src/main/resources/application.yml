@@ -1,0 +1,23 @@
+# Configuración del servidor. Las contraseñas y claves se cargan desde variables de entorno y nunca se guardan
+# en el repositorio. Los valores por defecto corresponden al entorno local de desarrollo.
+spring:
+  application:
+    name: plan-api
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/plan}
+    username: ${DB_USERNAME:plan}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # La estructura de la base la crean los scripts SQL numerados; Hibernate solo verifica que coincida
+      ddl-auto: validate
+
+server:
+  port: ${PORT:8080}
+
+springdoc:
+  api-docs:
+    path: /api/docs
+  swagger-ui:
+    path: /api/docs/ui
