@@ -21,7 +21,7 @@ cd api
 mvn spring-boot:run
 ```
 
-La conexión a la base se configura con las variables de entorno `DB_URL`, `DB_USERNAME` y `DB_PASSWORD` (por defecto, `jdbc:mysql://localhost:3306/plan` con el usuario `plan`).
+La conexión a la base se configura con las variables de entorno `DB_URL`, `DB_USERNAME` y `DB_PASSWORD` (por defecto, `jdbc:mysql://localhost:3306/plan` con el usuario `plan`). Al iniciar, el servidor aplica en orden los scripts de `api/src/main/resources/db/migration` que la base todavía no tenga, de modo que basta con crear la base vacía.
 
 Aplicación web (queda en http://localhost:5173 y deriva las solicitudes a `/api` al servidor):
 
