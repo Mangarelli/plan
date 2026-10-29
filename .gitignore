@@ -1,5 +1,6 @@
 # Java / Maven
 api/target/
+capacitacion/*/target/
 *.class
 *.log
 

@@ -9,6 +9,7 @@ Plataforma web para descubrir y difundir eventos y actividades en Uruguay. Proye
 | `api/` | Servidor en Java con Spring Boot (API REST y tareas programadas) |
 | `web/` | Aplicación web en React |
 | `docs/` | Documento del proyecto |
+| `capacitacion/` | Pruebas de concepto de la capacitación, independientes del producto |
 
 ## Ejecución local
 
