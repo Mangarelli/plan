@@ -7,7 +7,8 @@ export default defineConfig({
   server: {
     // En desarrollo, las solicitudes a /api van al servidor de Spring Boot, igual que con CloudFront en AWS
     proxy: {
-      '/api': 'http://localhost:8080',
+      // API_URL permite apuntar a un servidor en otro puerto
+      '/api': process.env.API_URL ?? 'http://localhost:8080',
     },
   },
 })
