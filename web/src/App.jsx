@@ -1,21 +1,73 @@
-import { useEffect, useState } from 'react'
+import Enlace from './componentes/Enlace.jsx'
+import { navegar, useUbicacion } from './navegacion.js'
+import IniciarSesion from './paginas/IniciarSesion.jsx'
+import Inicio from './paginas/Inicio.jsx'
+import MiCuenta from './paginas/MiCuenta.jsx'
+import Registro from './paginas/Registro.jsx'
+import ProveedorDeSesion from './componentes/ProveedorDeSesion.jsx'
+import { useSesion } from './sesion.js'
 
-// Página inicial provisoria: comprueba que la aplicación web llega al servidor a través de /api
 export default function App() {
-  const [servidor, setServidor] = useState('consultando')
-
-  useEffect(() => {
-    fetch('/api/salud')
-      .then((respuesta) => (respuesta.ok ? respuesta.json() : Promise.reject(respuesta.status)))
-      .then((datos) => setServidor(datos.estado === 'ok' ? 'conectado' : 'con problemas'))
-      .catch(() => setServidor('sin conexión'))
-  }, [])
-
   return (
-    <main style={{ padding: 16, maxWidth: 480, margin: '0 auto' }}>
-      <h1 style={{ letterSpacing: 4 }}>PLAN</h1>
-      <p>Eventos y actividades de todo Uruguay.</p>
-      <p style={{ color: 'var(--texto-suave)' }}>Servidor: {servidor}</p>
-    </main>
+    <ProveedorDeSesion>
+      <Encabezado />
+      <main>
+        <Pantalla />
+      </main>
+    </ProveedorDeSesion>
+  )
+}
+
+function Pantalla() {
+  const { ruta, parametros } = useUbicacion()
+  const volver = parametros.get('volver')
+  switch (ruta) {
+    case '/':
+      return <Inicio />
+    case '/registrarse':
+      return <Registro volver={volver} />
+    case '/ingresar':
+      return <IniciarSesion volver={volver} />
+    case '/mi-cuenta':
+      return <MiCuenta />
+    default:
+      return (
+        <section>
+          <h1>No encontramos esta página</h1>
+          <Enlace a="/">Ir al inicio</Enlace>
+        </section>
+      )
+  }
+}
+
+function Encabezado() {
+  const { usuario, cerrar } = useSesion()
+  const cerrarSesion = () => {
+    cerrar()
+    navegar('/')
+  }
+  return (
+    <header className="encabezado">
+      <Enlace a="/" className="logo">
+        PLAN
+      </Enlace>
+      <nav>
+        {usuario ? (
+          <>
+            <Enlace a="/mi-cuenta">Mi cuenta</Enlace>
+            <button type="button" className="enlace" onClick={cerrarSesion}>
+              Cerrar sesión
+            </button>
+          </>
+        ) : (
+          <>
+            <Enlace a="/ingresar">Ingresar</Enlace>
+            <Enlace a="/registrarse" className="boton">
+              Crear cuenta
+            </Enlace>
+          </>
+        )}
+      </nav>
+    </header>
   )
 }

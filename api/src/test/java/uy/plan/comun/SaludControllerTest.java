@@ -8,14 +8,21 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import uy.plan.cuentas.TokenService;
+import uy.plan.cuentas.UsuarioRepository;
+
 @WebMvcTest(SaludController.class)
-@Import(SeguridadConfig.class)
+@Import({ SeguridadConfig.class, TokenService.class })
 class SaludControllerTest {
 
 	@Autowired
 	private MockMvc mvc;
+
+	@MockitoBean
+	private UsuarioRepository usuarios;
 
 	@Test
 	void elEstadoDelServidorEsPublico() throws Exception {
@@ -27,6 +34,6 @@ class SaludControllerTest {
 	@Test
 	void elRestoDeLaApiRequiereAutenticacion() throws Exception {
 		mvc.perform(get("/api/eventos"))
-			.andExpect(status().isForbidden());
+			.andExpect(status().isUnauthorized());
 	}
 }

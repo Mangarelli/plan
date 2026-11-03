@@ -3,9 +3,14 @@
   --texto: #1f1f1f;
   --texto-suave: #6b6b6b;
   --fondo: #ffffff;
+  --fondo-suave: #f4f4f4;
   --borde: #d9d9d9;
+  --principal: #1f1f1f;
+  --sobre-principal: #ffffff;
+  --error: #b3261e;
 
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
   color: var(--texto);
   background: var(--fondo);
 }
@@ -17,4 +22,154 @@
 body {
   margin: 0;
   min-width: 360px;
+}
+
+main {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+h1 {
+  font-size: 1.5rem;
+  margin: 8px 0 16px;
+}
+
+a {
+  color: inherit;
+}
+
+.suave {
+  color: var(--texto-suave);
+}
+
+.error {
+  color: var(--error);
+}
+
+/* Encabezado */
+.encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--borde);
+}
+
+.encabezado nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.logo {
+  font-weight: 700;
+  letter-spacing: 4px;
+  text-decoration: none;
+}
+
+/* Botones */
+.boton {
+  display: inline-block;
+  padding: 10px 16px;
+  border: 1px solid var(--principal);
+  border-radius: 8px;
+  background: var(--principal);
+  color: var(--sobre-principal);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.boton.secundario {
+  background: var(--fondo);
+  color: var(--principal);
+}
+
+.boton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.encabezado .boton {
+  padding: 6px 12px;
+}
+
+.enlace {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Formularios */
+.formulario form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.formulario .boton {
+  width: 100%;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.campo label {
+  font-weight: 600;
+}
+
+.campo input:not([type='checkbox']) {
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.campo input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.campo .casilla {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-weight: 400;
+}
+
+.casilla input {
+  margin-top: 5px;
+}
+
+/* Avisos y datos */
+.aviso {
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--fondo-suave);
+}
+
+.aviso h1 {
+  margin-top: 0;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.datos dt {
+  font-weight: 600;
+}
+
+.datos dd {
+  margin: 0 0 12px;
 }
