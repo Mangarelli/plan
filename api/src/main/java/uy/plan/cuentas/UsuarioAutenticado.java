@@ -47,15 +47,19 @@ public class UsuarioAutenticado implements Converter<Jwt, AbstractAuthentication
 	}
 
 	private List<GrantedAuthority> roles(Usuario usuario) {
-		List<GrantedAuthority> roles = new ArrayList<>();
+		return roles(usuario, usuarios).stream()
+			.map(rol -> (GrantedAuthority) new SimpleGrantedAuthority("ROLE_" + rol))
+			.toList();
+	}
+
+	/** Roles actuales del usuario, sin el prefijo de Spring Security: USUARIO, ORGANIZADOR o ADMINISTRADOR. */
+	static List<String> roles(Usuario usuario, UsuarioRepository usuarios) {
 		if (usuario.getRol() == Usuario.Rol.ADMINISTRADOR) {
-			roles.add(new SimpleGrantedAuthority("ROLE_ADMINISTRADOR"));
+			return List.of("ADMINISTRADOR");
 		}
-		else {
-			roles.add(new SimpleGrantedAuthority("ROLE_USUARIO"));
-			if (usuarios.esOrganizador(usuario.getId())) {
-				roles.add(new SimpleGrantedAuthority("ROLE_ORGANIZADOR"));
-			}
+		List<String> roles = new ArrayList<>(List.of("USUARIO"));
+		if (usuarios.esOrganizador(usuario.getId())) {
+			roles.add("ORGANIZADOR");
 		}
 		return roles;
 	}
