@@ -1,4 +1,4 @@
-package uy.plan.comun;
+package uy.plan.comun.seguridad;
 
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
@@ -29,10 +29,10 @@ import org.springframework.security.web.SecurityFilterChain;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 
-import uy.plan.cuentas.RenovacionDeToken;
-import uy.plan.cuentas.TokenService;
-import uy.plan.cuentas.UsuarioAutenticado;
-import uy.plan.cuentas.UsuarioRepository;
+import uy.plan.cuentas.repositorio.RepositorioUsuarios;
+import uy.plan.cuentas.seguridad.RenovacionDeToken;
+import uy.plan.cuentas.seguridad.UsuarioAutenticado;
+import uy.plan.cuentas.servicios.ServicioTokens;
 
 /**
  * Seguridad de la API. El servidor no guarda estado de sesión: cada solicitud protegida trae el token en el
@@ -44,12 +44,12 @@ import uy.plan.cuentas.UsuarioRepository;
  */
 @Configuration
 @EnableWebSecurity
-public class SeguridadConfig {
+public class ConfiguracionSeguridad {
 
-	private static final Logger log = LoggerFactory.getLogger(SeguridadConfig.class);
+	private static final Logger log = LoggerFactory.getLogger(ConfiguracionSeguridad.class);
 
 	@Bean
-	SecurityFilterChain filtros(HttpSecurity http, UsuarioRepository usuarios, TokenService tokens) throws Exception {
+	SecurityFilterChain filtros(HttpSecurity http, RepositorioUsuarios usuarios, ServicioTokens tokens) throws Exception {
 		http
 			.csrf(csrf -> csrf.disable())
 			.sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -100,7 +100,7 @@ public class SeguridadConfig {
 	@Bean
 	JwtDecoder jwtDecoder(SecretKey clave) {
 		NimbusJwtDecoder decodificador = NimbusJwtDecoder.withSecretKey(clave).macAlgorithm(MacAlgorithm.HS256).build();
-		decodificador.setJwtValidator(JwtValidators.createDefaultWithIssuer(TokenService.EMISOR));
+		decodificador.setJwtValidator(JwtValidators.createDefaultWithIssuer(ServicioTokens.EMISOR));
 		return decodificador;
 	}
 

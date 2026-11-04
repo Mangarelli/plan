@@ -1,13 +1,13 @@
-package uy.plan.comun;
+package uy.plan.comun.seguridad;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
 
-class SeguridadConfigTest {
+class ConfiguracionSeguridadTest {
 
-	private final SeguridadConfig config = new SeguridadConfig();
+	private final ConfiguracionSeguridad config = new ConfiguracionSeguridad();
 
 	@Test
 	void sinJwtClaveSeGeneraUnaClaveAlAzar() {

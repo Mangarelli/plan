@@ -1,4 +1,4 @@
-package uy.plan.cuentas;
+package uy.plan.cuentas.servicios;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -12,26 +12,29 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
+import uy.plan.cuentas.modelo.Usuario;
+
 /**
- * Emite los tokens de sesión. El token solo identifica al usuario (subject) y dice hasta cuándo vale; el rol y el
- * estado de la cuenta se consultan en la base en cada solicitud (ver {@link UsuarioAutenticado}).
+ * Emite los tokens de sesión. El token solo identifica al usuario (subject) y dice hasta cuándo vale; los permisos
+ * y el estado de la cuenta se consultan en la base en cada solicitud (ver
+ * {@link uy.plan.cuentas.seguridad.UsuarioAutenticado}).
  * <p>
  * La sesión vence tras siete días sin actividad (RNF-11): cada token vale siete días y, mientras el usuario
  * sigue usando la aplicación, el servidor le entrega uno nuevo en el encabezado {@value #ENCABEZADO_RENOVADO}.
  */
 @Service
-public class TokenService {
+public class ServicioTokens {
 
 	public static final String EMISOR = "plan-api";
 	public static final String ENCABEZADO_RENOVADO = "X-Token-Renovado";
-	static final Duration VIGENCIA = Duration.ofDays(7);
+	public static final Duration VIGENCIA = Duration.ofDays(7);
 	// Se renueva como mucho una vez por hora, para no firmar un token nuevo en cada solicitud
-	static final Duration RENOVAR_CADA = Duration.ofHours(1);
+	public static final Duration RENOVAR_CADA = Duration.ofHours(1);
 
 	private final JwtEncoder codificador;
 	private final Clock reloj;
 
-	public TokenService(JwtEncoder codificador, Clock reloj) {
+	public ServicioTokens(JwtEncoder codificador, Clock reloj) {
 		this.codificador = codificador;
 		this.reloj = reloj;
 	}
@@ -40,7 +43,7 @@ public class TokenService {
 		return emitir(usuario.getId().toString());
 	}
 
-	String emitir(String usuarioId) {
+	public String emitir(String usuarioId) {
 		Instant ahora = reloj.instant();
 		JwtClaimsSet datos = JwtClaimsSet.builder()
 			.issuer(EMISOR)
@@ -52,7 +55,11 @@ public class TokenService {
 		return codificador.encode(JwtEncoderParameters.from(cabezal, datos)).getTokenValue();
 	}
 
-	boolean correspondeRenovar(Jwt token) {
-		return token.getIssuedAt() == null || token.getIssuedAt().plus(RENOVAR_CADA).isBefore(reloj.instant());
+	public boolean correspondeRenovar(Jwt token) {
+		Instant emitido = token.getIssuedAt();
+		if (emitido == null) {
+			return true;
+		}
+		return emitido.plus(RENOVAR_CADA).isBefore(reloj.instant());
 	}
 }
