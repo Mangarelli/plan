@@ -1,4 +1,4 @@
-package uy.plan.cuentas;
+package uy.plan.cuentas.seguridad;
 
 import java.io.IOException;
 
@@ -11,6 +11,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import uy.plan.cuentas.servicios.ServicioTokens;
 
 /**
  * Renueva el token de las solicitudes autenticadas, de modo que la sesión solo vence tras siete días sin
@@ -21,9 +22,9 @@ import jakarta.servlet.http.HttpServletResponse;
  */
 public class RenovacionDeToken extends OncePerRequestFilter {
 
-	private final TokenService tokens;
+	private final ServicioTokens tokens;
 
-	public RenovacionDeToken(TokenService tokens) {
+	public RenovacionDeToken(ServicioTokens tokens) {
 		this.tokens = tokens;
 	}
 
@@ -32,7 +33,7 @@ public class RenovacionDeToken extends OncePerRequestFilter {
 			throws ServletException, IOException {
 		Authentication autenticacion = SecurityContextHolder.getContext().getAuthentication();
 		if (autenticacion instanceof JwtAuthenticationToken jwt && tokens.correspondeRenovar(jwt.getToken())) {
-			respuesta.setHeader(TokenService.ENCABEZADO_RENOVADO, tokens.emitir(jwt.getName()));
+			respuesta.setHeader(ServicioTokens.ENCABEZADO_RENOVADO, tokens.emitir(jwt.getName()));
 		}
 		cadena.doFilter(solicitud, respuesta);
 	}

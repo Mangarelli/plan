@@ -1,0 +1,43 @@
+package uy.plan.comun.excepciones;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import uy.plan.comun.dto.ErrorDto;
+
+/**
+ * Convierte las excepciones en respuestas para la aplicación web, todas con la misma forma ({@link ErrorDto}).
+ * Así los controladores no necesitan try/catch: cuando una regla falla, la excepción llega hasta acá.
+ */
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+	// Errores de negocio: cada excepción sabe qué código HTTP le corresponde
+	@ExceptionHandler(AplicacionException.class)
+	public ResponseEntity<ErrorDto> errorDeNegocio(AplicacionException error) {
+		return ResponseEntity.status(error.getEstadoHttp()).body(new ErrorDto(error.getMessage(), Map.of()));
+	}
+
+	// Datos que no cumplen las validaciones de un DTO (@NotBlank, @Email...): se informa el mensaje de cada campo
+	@ExceptionHandler(MethodArgumentNotValidException.class)
+	public ResponseEntity<ErrorDto> datosInvalidos(MethodArgumentNotValidException error) {
+		Map<String, String> campos = new LinkedHashMap<>();
+		for (FieldError campo : error.getBindingResult().getFieldErrors()) {
+			campos.putIfAbsent(campo.getField(), campo.getDefaultMessage());
+		}
+		return ResponseEntity.badRequest().body(new ErrorDto("Revisá los datos ingresados", campos));
+	}
+
+	// El cuerpo de la solicitud no es un JSON válido
+	@ExceptionHandler(HttpMessageNotReadableException.class)
+	public ResponseEntity<ErrorDto> formatoInvalido(HttpMessageNotReadableException error) {
+		return ResponseEntity.badRequest().body(new ErrorDto("La solicitud no tiene el formato esperado", Map.of()));
+	}
+}

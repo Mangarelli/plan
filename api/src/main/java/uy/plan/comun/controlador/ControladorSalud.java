@@ -1,18 +1,18 @@
-package uy.plan.comun;
+package uy.plan.comun.controlador;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import uy.plan.comun.dto.EstadoServidorDto;
+
 /** Permite comprobar que el servidor está en funcionamiento, por ejemplo desde la aplicación web o el despliegue. */
 @RestController
 @RequestMapping("/api/salud")
-public class SaludController {
-
-	public record Estado(String estado, String servicio) {}
+public class ControladorSalud {
 
 	@GetMapping
-	public Estado consultar() {
-		return new Estado("ok", "plan-api");
+	public EstadoServidorDto consultar() {
+		return new EstadoServidorDto("ok", "plan-api");
 	}
 }

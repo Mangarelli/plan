@@ -1,7 +1,11 @@
-package uy.plan.cuentas;
+package uy.plan.cuentas.modelo;
+
+import java.util.List;
+import java.util.Locale;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -10,21 +14,19 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
 /**
- * Cuenta de una persona registrada. La contraseña se guarda solo como hash de BCrypt (RNF-08).
+ * Cuenta de una persona registrada.
  * <p>
- * Los enumerados se guardan como texto (VARCHAR con restricción CHECK en el script); sin {@code @JdbcTypeCode},
- * Hibernate esperaría en MySQL el tipo nativo ENUM y la validación del esquema fallaría.
+ * Principio de Experto: el usuario tiene sus datos, así que es quien responde sobre ellos: si una contraseña es
+ * la suya, si puede acceder (lo delega en su {@link EstadoCuenta}), si es organizador y qué permisos tiene (lo
+ * delega en su {@link Rol}). La contraseña se guarda solo como hash de BCrypt (RNF-08).
  */
 @Entity
 @Table(name = "usuario")
 public class Usuario {
-
-	public enum Rol { USUARIO, ADMINISTRADOR }
-
-	public enum Estado { ACTIVO, SUSPENDIDO }
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -45,6 +47,7 @@ public class Usuario {
 	@Column(name = "departamento_id")
 	private Long departamentoId;
 
+	// En la base el rol y el estado son texto; @JdbcTypeCode evita que Hibernate espere el tipo ENUM de MySQL
 	@Enumerated(EnumType.STRING)
 	@JdbcTypeCode(SqlTypes.VARCHAR)
 	@Column(nullable = false, length = 20)
@@ -53,19 +56,39 @@ public class Usuario {
 	@Enumerated(EnumType.STRING)
 	@JdbcTypeCode(SqlTypes.VARCHAR)
 	@Column(nullable = false, length = 20)
-	private Estado estado = Estado.ACTIVO;
+	private EstadoCuenta estado = EstadoCuenta.ACTIVO;
+
+	@OneToOne(mappedBy = "usuario")
+	private PerfilOrganizador perfilOrganizador;
 
 	protected Usuario() {
 	}
 
 	public Usuario(String nombre, String correo, String contrasenaHash) {
-		this.nombre = nombre;
-		this.correo = correo;
+		this.nombre = nombre.strip();
+		this.correo = normalizarCorreo(correo);
 		this.contrasenaHash = contrasenaHash;
 	}
 
-	public boolean estaSuspendido() {
-		return estado == Estado.SUSPENDIDO;
+	// El correo se guarda sin espacios y en minúsculas, para que Ana@Correo.com y ana@correo.com sean el mismo
+	public static String normalizarCorreo(String correo) {
+		return correo.strip().toLowerCase(Locale.ROOT);
+	}
+
+	public boolean tieneContrasena(String contrasena, PasswordEncoder codificador) {
+		return codificador.matches(contrasena, contrasenaHash);
+	}
+
+	public void validarAcceso() {
+		estado.validarAcceso();
+	}
+
+	public boolean esOrganizador() {
+		return perfilOrganizador != null;
+	}
+
+	public List<String> getPermisos() {
+		return rol.permisos(this);
 	}
 
 	public Long getId() {
@@ -80,10 +103,6 @@ public class Usuario {
 		return correo;
 	}
 
-	public String getContrasenaHash() {
-		return contrasenaHash;
-	}
-
 	public String getFotoUrl() {
 		return fotoUrl;
 	}
@@ -96,7 +115,11 @@ public class Usuario {
 		return rol;
 	}
 
-	public Estado getEstado() {
+	public EstadoCuenta getEstado() {
 		return estado;
+	}
+
+	public PerfilOrganizador getPerfilOrganizador() {
+		return perfilOrganizador;
 	}
 }

@@ -1,4 +1,4 @@
-package uy.plan.comun;
+package uy.plan.comun.controlador;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -11,18 +11,19 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import uy.plan.cuentas.TokenService;
-import uy.plan.cuentas.UsuarioRepository;
+import uy.plan.comun.seguridad.ConfiguracionSeguridad;
+import uy.plan.cuentas.repositorio.RepositorioUsuarios;
+import uy.plan.cuentas.servicios.ServicioTokens;
 
-@WebMvcTest(SaludController.class)
-@Import({ SeguridadConfig.class, TokenService.class })
-class SaludControllerTest {
+@WebMvcTest(ControladorSalud.class)
+@Import({ ConfiguracionSeguridad.class, ServicioTokens.class })
+class ControladorSaludTest {
 
 	@Autowired
 	private MockMvc mvc;
 
 	@MockitoBean
-	private UsuarioRepository usuarios;
+	private RepositorioUsuarios usuarios;
 
 	@Test
 	void elEstadoDelServidorEsPublico() throws Exception {

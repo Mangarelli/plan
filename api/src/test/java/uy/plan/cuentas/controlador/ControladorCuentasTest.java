@@ -1,4 +1,4 @@
-package uy.plan.cuentas;
+package uy.plan.cuentas.controlador;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -25,16 +25,21 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import com.jayway.jsonpath.JsonPath;
 
-import uy.plan.comun.ManejadorDeErrores;
-import uy.plan.comun.SeguridadConfig;
+import uy.plan.comun.excepciones.GlobalExceptionHandler;
+import uy.plan.comun.seguridad.ConfiguracionSeguridad;
+import uy.plan.cuentas.modelo.EstadoCuenta;
+import uy.plan.cuentas.modelo.Usuario;
+import uy.plan.cuentas.repositorio.RepositorioUsuarios;
+import uy.plan.cuentas.servicios.ServicioCuentas;
+import uy.plan.cuentas.servicios.ServicioTokens;
 
 /**
  * Recorre por HTTP el registro (CU-06) y el inicio de sesión (CU-07) con la seguridad activa. La base se simula
  * con un mapa en memoria detrás del repositorio.
  */
-@WebMvcTest(CuentaController.class)
-@Import({ SeguridadConfig.class, TokenService.class, CuentaService.class, ManejadorDeErrores.class })
-class CuentaControllerTest {
+@WebMvcTest(ControladorCuentas.class)
+@Import({ ConfiguracionSeguridad.class, ServicioTokens.class, ServicioCuentas.class, GlobalExceptionHandler.class })
+class ControladorCuentasTest {
 
 	@Autowired
 	MockMvc mvc;
@@ -43,7 +48,7 @@ class CuentaControllerTest {
 	PasswordEncoder contrasenas;
 
 	@MockitoBean
-	UsuarioRepository usuarios;
+	RepositorioUsuarios usuarios;
 
 	private final Map<String, Usuario> porCorreo = new HashMap<>();
 
@@ -78,6 +83,16 @@ class CuentaControllerTest {
 	void sinAceptarLosTerminosNoSePuedeRegistrar() throws Exception {
 		registrar("Ana", "ana@ejemplo.com", "clave1234", false)
 			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.campos.aceptaTerminos").exists());
+	}
+
+	@Test
+	void sinNingunDatoSeInformaCadaCampoQueFalta() throws Exception {
+		mvc.perform(post("/api/cuentas").contentType(MediaType.APPLICATION_JSON).content("{}"))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.campos.nombre").exists())
+			.andExpect(jsonPath("$.campos.correo").exists())
+			.andExpect(jsonPath("$.campos.contrasena").exists())
 			.andExpect(jsonPath("$.campos.aceptaTerminos").exists());
 	}
 
@@ -128,7 +143,7 @@ class CuentaControllerTest {
 	@Test
 	void unaCuentaSuspendidaNoPuedeIniciarSesion() throws Exception {
 		registrar("Ana", "ana@ejemplo.com", "clave1234", true);
-		ReflectionTestUtils.setField(porCorreo.get("ana@ejemplo.com"), "estado", Usuario.Estado.SUSPENDIDO);
+		ReflectionTestUtils.setField(porCorreo.get("ana@ejemplo.com"), "estado", EstadoCuenta.SUSPENDIDO);
 
 		iniciarSesion("ana@ejemplo.com", "clave1234")
 			.andExpect(status().isForbidden())
