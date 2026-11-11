@@ -127,7 +127,8 @@ a {
   font-weight: 600;
 }
 
-.campo input:not([type='checkbox']) {
+.campo input:not([type='checkbox']),
+.campo textarea {
   padding: 10px 12px;
   border: 1px solid var(--borde);
   border-radius: 8px;
@@ -156,8 +157,17 @@ a {
   background: var(--fondo-suave);
 }
 
-.aviso h1 {
+.aviso h1,
+.aviso h2 {
   margin-top: 0;
+}
+
+section + .aviso {
+  margin-top: 24px;
+}
+
+h2 {
+  font-size: 1.2rem;
 }
 
 .acciones {

@@ -7,6 +7,9 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import uy.plan.comun.excepciones.ConflictoException;
+
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -22,7 +25,8 @@ import jakarta.persistence.Table;
  * <p>
  * Principio de Experto: el usuario tiene sus datos, así que es quien responde sobre ellos: si una contraseña es
  * la suya, si puede acceder (lo delega en su {@link EstadoCuenta}), si es organizador y qué permisos tiene (lo
- * delega en su {@link Rol}). La contraseña se guarda solo como hash de BCrypt (RNF-08).
+ * delega en su {@link Rol}). También crea su propio perfil de organizador. La contraseña se guarda solo como hash
+ * de BCrypt (RNF-08).
  */
 @Entity
 @Table(name = "usuario")
@@ -58,7 +62,8 @@ public class Usuario {
 	@Column(nullable = false, length = 20)
 	private EstadoCuenta estado = EstadoCuenta.ACTIVO;
 
-	@OneToOne(mappedBy = "usuario")
+	// Al guardar el usuario se guarda también su perfil de organizador
+	@OneToOne(mappedBy = "usuario", cascade = CascadeType.ALL)
 	private PerfilOrganizador perfilOrganizador;
 
 	protected Usuario() {
@@ -85,6 +90,21 @@ public class Usuario {
 
 	public boolean esOrganizador() {
 		return perfilOrganizador != null;
+	}
+
+	// CU-18 / RF-48
+	public PerfilOrganizador activarPerfilOrganizador(String nombrePublico, String whatsapp) {
+		// 1. El rol decide si la cuenta puede ser organizadora
+		rol.validarPuedeSerOrganizador();
+
+		// 2. El perfil se activa una sola vez
+		if (esOrganizador()) {
+			throw new ConflictoException("Ya tenés el perfil de organizador activado");
+		}
+
+		// 3. Crear el perfil, que valida el número de WhatsApp
+		perfilOrganizador = new PerfilOrganizador(this, nombrePublico, whatsapp);
+		return perfilOrganizador;
 	}
 
 	public List<String> getPermisos() {

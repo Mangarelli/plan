@@ -19,10 +19,10 @@ import uy.plan.comun.dto.ErrorDto;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-	// Errores de negocio: cada excepción sabe qué código HTTP le corresponde
+	// Errores de negocio: cada excepción sabe qué código HTTP le corresponde y si se refiere a un campo
 	@ExceptionHandler(AplicacionException.class)
 	public ResponseEntity<ErrorDto> errorDeNegocio(AplicacionException error) {
-		return ResponseEntity.status(error.getEstadoHttp()).body(new ErrorDto(error.getMessage(), Map.of()));
+		return ResponseEntity.status(error.getEstadoHttp()).body(new ErrorDto(error.getMessage(), error.getCampos()));
 	}
 
 	// Datos que no cumplen las validaciones de un DTO (@NotBlank, @Email...): se informa el mensaje de cada campo

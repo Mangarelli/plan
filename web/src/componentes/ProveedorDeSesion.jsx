@@ -23,6 +23,10 @@ export default function ProveedorDeSesion({ children }) {
         guardarToken(datos.token)
         setUsuario(datos.usuario)
       },
+      // Vuelve a pedir los datos de la cuenta, por ejemplo después de activar el perfil de organizador
+      async actualizar() {
+        setUsuario(await pedir('/api/cuentas/yo'))
+      },
       // RF-07: el servidor no guarda sesiones, así que cerrar la sesión es descartar el token
       cerrar() {
         guardarToken(null)

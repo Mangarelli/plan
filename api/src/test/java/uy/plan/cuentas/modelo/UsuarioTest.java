@@ -12,6 +12,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import uy.plan.comun.excepciones.AccesoDenegadoException;
+import uy.plan.comun.excepciones.ConflictoException;
 
 /** Reglas que responde el propio usuario (Experto) y el comportamiento de cada rol y estado (polimorfismo). */
 class UsuarioTest {
@@ -68,5 +69,34 @@ class UsuarioTest {
 		Usuario admin = conRol(usuario(1, "admin@ejemplo.com", "hash"), Rol.ADMINISTRADOR);
 
 		assertThat(admin.getPermisos()).containsExactly("ADMINISTRADOR");
+	}
+
+	@Test
+	void unUsuarioComunActivaSuPerfilDeOrganizador() {
+		Usuario ana = usuario(1, "ana@ejemplo.com", "hash");
+
+		PerfilOrganizador perfil = ana.activarPerfilOrganizador("Ana Eventos", "099 123 456");
+
+		assertThat(ana.esOrganizador()).isTrue();
+		assertThat(ana.getPerfilOrganizador()).isSameAs(perfil);
+		assertThat(perfil.getUsuario()).isSameAs(ana);
+		assertThat(ana.getPermisos()).containsExactly("USUARIO", "ORGANIZADOR");
+	}
+
+	@Test
+	void elPerfilDeOrganizadorSeActivaUnaSolaVez() {
+		Usuario ana = organizador(usuario(1, "ana@ejemplo.com", "hash"));
+
+		assertThatThrownBy(() -> ana.activarPerfilOrganizador("Otro nombre", "099 123 456"))
+			.isInstanceOf(ConflictoException.class);
+	}
+
+	@Test
+	void unAdministradorNoPuedeActivarElPerfilDeOrganizador() {
+		Usuario admin = conRol(usuario(1, "admin@ejemplo.com", "hash"), Rol.ADMINISTRADOR);
+
+		assertThatThrownBy(() -> admin.activarPerfilOrganizador("Admin", "099 123 456"))
+			.isInstanceOf(AccesoDenegadoException.class);
+		assertThat(admin.esOrganizador()).isFalse();
 	}
 }
