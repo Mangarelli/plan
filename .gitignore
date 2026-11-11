@@ -7,6 +7,8 @@ capacitacion/*/target/
 # Node / React
 web/node_modules/
 web/dist/
+capacitacion/*/node_modules/
+capacitacion/*/dist/
 
 # Configuración local y claves (se cargan como variables de entorno)
 .env
