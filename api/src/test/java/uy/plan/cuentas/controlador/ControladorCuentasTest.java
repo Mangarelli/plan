@@ -1,7 +1,9 @@
 package uy.plan.cuentas.controlador;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -63,6 +65,7 @@ class ControladorCuentasTest {
 			porCorreo.put(usuario.getCorreo(), usuario);
 			return usuario;
 		});
+		doAnswer(i -> porCorreo.remove(i.<Usuario>getArgument(0).getCorreo())).when(usuarios).delete(any());
 	}
 
 	@Test
@@ -156,6 +159,32 @@ class ControladorCuentasTest {
 	}
 
 	@Test
+	void alEliminarLaCuentaElTokenDejaDeValerYNoSePuedeVolverAIngresar() throws Exception {
+		String token = tokenDe(registrar("Ana", "ana@ejemplo.com", "clave1234", true));
+
+		eliminarCuenta(token, "clave1234").andExpect(status().isNoContent());
+
+		mvc.perform(get("/api/cuentas/yo").header("Authorization", "Bearer " + token)).andExpect(status().isUnauthorized());
+		iniciarSesion("ana@ejemplo.com", "clave1234").andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void conOtraContrasenaLaCuentaNoSeElimina() throws Exception {
+		String token = tokenDe(registrar("Ana", "ana@ejemplo.com", "clave1234", true));
+
+		eliminarCuenta(token, "otra1234")
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.campos.contrasena").value("La contraseña no es correcta"));
+		iniciarSesion("ana@ejemplo.com", "clave1234").andExpect(status().isOk());
+	}
+
+	@Test
+	void sinSesionNoSeEliminaNingunaCuenta() throws Exception {
+		mvc.perform(delete("/api/cuentas/yo").contentType(MediaType.APPLICATION_JSON).content("{\"contrasena\": \"clave1234\"}"))
+			.andExpect(status().isUnauthorized());
+	}
+
+	@Test
 	void unaSolicitudMalFormadaSeRechaza() throws Exception {
 		mvc.perform(post("/api/cuentas/sesion").contentType(MediaType.APPLICATION_JSON).content("{"))
 			.andExpect(status().isBadRequest())
@@ -167,6 +196,17 @@ class ControladorCuentasTest {
 			{"nombre": "%s", "correo": "%s", "contrasena": "%s", "aceptaTerminos": %s}"""
 			.formatted(nombre, correo, contrasena, aceptaTerminos);
 		return mvc.perform(post("/api/cuentas").contentType(MediaType.APPLICATION_JSON).content(cuerpo));
+	}
+
+	private ResultActions eliminarCuenta(String token, String contrasena) throws Exception {
+		return mvc.perform(delete("/api/cuentas/yo")
+			.header("Authorization", "Bearer " + token)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"contrasena\": \"%s\"}".formatted(contrasena)));
+	}
+
+	private static String tokenDe(ResultActions respuesta) throws Exception {
+		return JsonPath.read(respuesta.andReturn().getResponse().getContentAsString(), "$.token");
 	}
 
 	private ResultActions iniciarSesion(String correo, String contrasena) throws Exception {

@@ -6,7 +6,7 @@ import { useSesion } from '../sesion.js'
 
 const NOMBRES_DE_ROL = { USUARIO: 'Usuario registrado', ORGANIZADOR: 'Organizador', ADMINISTRADOR: 'Administrador' }
 
-// Datos de la cuenta y, para los usuarios comunes, el perfil de organizador (CU-18)
+// Datos de la cuenta y, para los usuarios comunes, el perfil de organizador (CU-18) y la eliminación de la cuenta (CU-10)
 export default function MiCuenta() {
   return (
     <RequiereSesion motivo="Para ver tu cuenta tenés que iniciar sesión.">
@@ -30,6 +30,11 @@ function DatosDeLaCuenta() {
       </dl>
       {usuario.roles.includes('ORGANIZADOR') && <PerfilDeOrganizador />}
       {usuario.roles.includes('USUARIO') && !usuario.roles.includes('ORGANIZADOR') && <InvitacionAOrganizar />}
+      {usuario.roles.includes('USUARIO') && (
+        <p className="eliminar-cuenta">
+          <Enlace a="/mi-cuenta/eliminar">Eliminar mi cuenta</Enlace>
+        </p>
+      )}
     </section>
   )
 }
