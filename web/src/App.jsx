@@ -3,6 +3,7 @@ import { navegar, useUbicacion } from './navegacion.js'
 import IniciarSesion from './paginas/IniciarSesion.jsx'
 import Inicio from './paginas/Inicio.jsx'
 import MiCuenta from './paginas/MiCuenta.jsx'
+import PerfilOrganizador from './paginas/PerfilOrganizador.jsx'
 import Registro from './paginas/Registro.jsx'
 import ProveedorDeSesion from './componentes/ProveedorDeSesion.jsx'
 import { useSesion } from './sesion.js'
@@ -30,6 +31,8 @@ function Pantalla() {
       return <IniciarSesion volver={volver} />
     case '/mi-cuenta':
       return <MiCuenta />
+    case '/mi-cuenta/organizador':
+      return <PerfilOrganizador />
     default:
       return (
         <section>

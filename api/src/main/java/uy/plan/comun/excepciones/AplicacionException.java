@@ -1,5 +1,7 @@
 package uy.plan.comun.excepciones;
 
+import java.util.Map;
+
 import org.springframework.http.HttpStatus;
 
 /**
@@ -21,5 +23,10 @@ public class AplicacionException extends RuntimeException {
 
 	public HttpStatus getEstadoHttp() {
 		return HttpStatus.BAD_REQUEST;
+	}
+
+	// Mensajes por campo del formulario; por defecto ninguno, el error es general
+	public Map<String, String> getCampos() {
+		return Map.of();
 	}
 }

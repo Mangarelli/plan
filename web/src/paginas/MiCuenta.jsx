@@ -1,10 +1,12 @@
+import { useEffect, useState } from 'react'
+import { pedir } from '../api.js'
+import Enlace from '../componentes/Enlace.jsx'
 import RequiereSesion from '../componentes/RequiereSesion.jsx'
 import { useSesion } from '../sesion.js'
 
 const NOMBRES_DE_ROL = { USUARIO: 'Usuario registrado', ORGANIZADOR: 'Organizador', ADMINISTRADOR: 'Administrador' }
 
-// Datos de la cuenta. Por ahora solo los muestra; la edición del perfil y la eliminación de la cuenta llegan con
-// sus casos de uso.
+// Datos de la cuenta y, para los usuarios comunes, el perfil de organizador (CU-18)
 export default function MiCuenta() {
   return (
     <RequiereSesion motivo="Para ver tu cuenta tenés que iniciar sesión.">
@@ -26,6 +28,54 @@ function DatosDeLaCuenta() {
         <dt>Tipo de cuenta</dt>
         <dd>{usuario.roles.map((rol) => NOMBRES_DE_ROL[rol] ?? rol).join(' y ')}</dd>
       </dl>
+      {usuario.roles.includes('ORGANIZADOR') && <PerfilDeOrganizador />}
+      {usuario.roles.includes('USUARIO') && !usuario.roles.includes('ORGANIZADOR') && <InvitacionAOrganizar />}
+    </section>
+  )
+}
+
+function InvitacionAOrganizar() {
+  return (
+    <section className="aviso">
+      <h2>¿Organizás eventos?</h2>
+      <p>Activá tu perfil de organizador para publicar tus eventos y que la gente te contacte por WhatsApp.</p>
+      <Enlace a="/mi-cuenta/organizador" className="boton">
+        Activar perfil de organizador
+      </Enlace>
+    </section>
+  )
+}
+
+function PerfilDeOrganizador() {
+  const [perfil, setPerfil] = useState(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    pedir('/api/organizador/perfil')
+      .then(setPerfil)
+      .catch((e) => setError(e.message))
+  }, [])
+
+  return (
+    <section className="aviso">
+      <h2>Perfil de organizador</h2>
+      {error && <p className="error">{error}</p>}
+      {!perfil && !error && <p className="suave">Cargando…</p>}
+      {perfil && (
+        <>
+          <dl className="datos">
+            <dt>Nombre público</dt>
+            <dd>{perfil.nombrePublico}</dd>
+            <dt>Descripción</dt>
+            <dd>{perfil.descripcion ?? <span className="suave">Sin descripción</span>}</dd>
+            <dt>WhatsApp</dt>
+            <dd>{perfil.whatsapp}</dd>
+          </dl>
+          <Enlace a="/mi-cuenta/organizador" className="boton secundario">
+            Editar perfil
+          </Enlace>
+        </>
+      )}
     </section>
   )
 }
