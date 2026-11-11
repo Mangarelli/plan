@@ -193,3 +193,24 @@ h2 {
 .datos dd {
   margin: 0 0 12px;
 }
+
+/* Textos legales */
+.documento h2 {
+  margin-top: 24px;
+}
+
+.documento li {
+  margin-bottom: 4px;
+}
+
+/* Pie */
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+  padding: 24px 16px;
+  border-top: 1px solid var(--borde);
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
