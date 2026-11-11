@@ -13,6 +13,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import uy.plan.comun.excepciones.AccesoDenegadoException;
 import uy.plan.comun.excepciones.ConflictoException;
+import uy.plan.comun.excepciones.DatoInvalidoException;
 
 /** Reglas que responde el propio usuario (Experto) y el comportamiento de cada rol y estado (polimorfismo). */
 class UsuarioTest {
@@ -98,5 +99,28 @@ class UsuarioTest {
 		assertThatThrownBy(() -> admin.activarPerfilOrganizador("Admin", "099 123 456"))
 			.isInstanceOf(AccesoDenegadoException.class);
 		assertThat(admin.esOrganizador()).isFalse();
+	}
+
+	@Test
+	void unUsuarioComunPuedeEliminarSuCuentaConSuContrasena() {
+		Usuario ana = usuario(1, "ana@ejemplo.com", codificador.encode("clave1234"));
+
+		ana.validarEliminacion("clave1234", codificador);
+	}
+
+	@Test
+	void conOtraContrasenaNoSePuedeEliminarLaCuenta() {
+		Usuario ana = usuario(1, "ana@ejemplo.com", codificador.encode("clave1234"));
+
+		assertThatThrownBy(() -> ana.validarEliminacion("otra1234", codificador))
+			.isInstanceOfSatisfying(DatoInvalidoException.class, e -> assertThat(e.getCampos()).containsKey("contrasena"));
+	}
+
+	@Test
+	void unAdministradorNoPuedeEliminarSuCuenta() {
+		Usuario admin = conRol(usuario(1, "admin@ejemplo.com", codificador.encode("clave1234")), Rol.ADMINISTRADOR);
+
+		assertThatThrownBy(() -> admin.validarEliminacion("clave1234", codificador))
+			.isInstanceOf(AccesoDenegadoException.class);
 	}
 }

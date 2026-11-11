@@ -2,6 +2,7 @@ import Enlace from './componentes/Enlace.jsx'
 import { navegar, useUbicacion } from './navegacion.js'
 import IniciarSesion from './paginas/IniciarSesion.jsx'
 import Inicio from './paginas/Inicio.jsx'
+import EliminarCuenta from './paginas/EliminarCuenta.jsx'
 import MiCuenta from './paginas/MiCuenta.jsx'
 import PerfilOrganizador from './paginas/PerfilOrganizador.jsx'
 import Registro from './paginas/Registro.jsx'
@@ -33,6 +34,16 @@ function Pantalla() {
       return <MiCuenta />
     case '/mi-cuenta/organizador':
       return <PerfilOrganizador />
+    case '/mi-cuenta/eliminar':
+      return <EliminarCuenta />
+    case '/cuenta-eliminada':
+      return (
+        <section>
+          <h1>Tu cuenta se eliminó</h1>
+          <p>Borramos tu cuenta y tus datos. Gracias por haber usado PLAN.</p>
+          <Enlace a="/">Ir al inicio</Enlace>
+        </section>
+      )
     default:
       return (
         <section>
