@@ -17,7 +17,7 @@ import uy.plan.cuentas.modelo.Usuario;
 import uy.plan.cuentas.repositorio.RepositorioUsuarios;
 
 /**
- * Registro (CU-06) e inicio de sesión (CU-07). Las reglas que dependen de los datos del usuario las responde el
+ * Registro (CU-06), inicio de sesión (CU-07) y eliminación de la cuenta (CU-10). Las reglas que dependen de los datos del usuario las responde el
  * propio {@link Usuario}; este servicio coordina los pasos y el acceso a la base.
  * <p>
  * El cierre de sesión no pasa por el servidor: como no guarda sesiones, alcanza con que la aplicación web
@@ -82,6 +82,26 @@ public class ServicioCuentas {
 
 		// 4. Emitir el token
 		return abrirSesion(usuario);
+	}
+
+	/**
+	 * Elimina la cuenta con todos sus datos personales (RF-11, RNF-13). La base borra en cascada el perfil de
+	 * organizador, sus eventos y las interacciones de la cuenta ("me gusta", calendario, seguimientos, reportes y
+	 * notificaciones); los destacados pagos se conservan sin el evento para el historial de ingresos (script V3).
+	 */
+	@Transactional
+	public void eliminar(Long usuarioId, String contrasena) {
+		// 1. Buscar la cuenta
+		Usuario usuario = usuarios.findById(usuarioId).orElse(null);
+		if (usuario == null) {
+			throw new NoEncontradoException("La cuenta no existe");
+		}
+
+		// 2. Validar que se pueda eliminar y que la contraseña sea la correcta (Experto)
+		usuario.validarEliminacion(contrasena, codificador);
+
+		// 3. Eliminarla
+		usuarios.delete(usuario);
 	}
 
 	@Transactional(readOnly = true)

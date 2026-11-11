@@ -25,6 +25,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import uy.plan.comun.excepciones.AccesoDenegadoException;
 import uy.plan.comun.excepciones.AplicacionException;
 import uy.plan.comun.excepciones.ConflictoException;
+import uy.plan.comun.excepciones.DatoInvalidoException;
 import uy.plan.comun.excepciones.NoAutenticadoException;
 import uy.plan.comun.excepciones.NoEncontradoException;
 import uy.plan.cuentas.dto.SesionDto;
@@ -125,6 +126,24 @@ class ServicioCuentasTest {
 	@Test
 	void losDatosDeUnaCuentaInexistenteNoSeEncuentran() {
 		assertThatThrownBy(() -> servicio.datos(99L)).isInstanceOf(NoEncontradoException.class);
+	}
+
+	@Test
+	void conLaContrasenaCorrectaSeEliminaLaCuenta() {
+		Usuario ana = usuario(2, "ana@ejemplo.com", codificador.encode("clave1234"));
+		existente(ana);
+
+		servicio.eliminar(2L, "clave1234");
+
+		verify(usuarios).delete(ana);
+	}
+
+	@Test
+	void conOtraContrasenaNoSeEliminaLaCuenta() {
+		existente(usuario(2, "ana@ejemplo.com", codificador.encode("clave1234")));
+
+		assertThatThrownBy(() -> servicio.eliminar(2L, "otra1234")).isInstanceOf(DatoInvalidoException.class);
+		verify(usuarios, never()).delete(any());
 	}
 
 	private void existente(Usuario usuario) {

@@ -8,6 +8,7 @@ import org.hibernate.type.SqlTypes;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import uy.plan.comun.excepciones.ConflictoException;
+import uy.plan.comun.excepciones.DatoInvalidoException;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -62,7 +63,7 @@ public class Usuario {
 	@Column(nullable = false, length = 20)
 	private EstadoCuenta estado = EstadoCuenta.ACTIVO;
 
-	// Al guardar el usuario se guarda también su perfil de organizador
+	// Al guardar o eliminar el usuario se guarda o se elimina también su perfil de organizador
 	@OneToOne(mappedBy = "usuario", cascade = CascadeType.ALL)
 	private PerfilOrganizador perfilOrganizador;
 
@@ -105,6 +106,17 @@ public class Usuario {
 		// 3. Crear el perfil, que valida el número de WhatsApp
 		perfilOrganizador = new PerfilOrganizador(this, nombrePublico, whatsapp);
 		return perfilOrganizador;
+	}
+
+	// CU-10 / RF-11: el rol decide si la cuenta se puede eliminar, y se confirma con la contraseña
+	public void validarEliminacion(String contrasena, PasswordEncoder codificador) {
+		// 1. El rol decide si la cuenta se puede eliminar
+		rol.validarPuedeEliminarCuenta();
+
+		// 2. La contraseña confirma que quien elimina la cuenta es su dueño
+		if (!tieneContrasena(contrasena, codificador)) {
+			throw new DatoInvalidoException("contrasena", "La contraseña no es correcta");
+		}
 	}
 
 	public List<String> getPermisos() {
