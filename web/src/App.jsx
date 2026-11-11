@@ -4,8 +4,11 @@ import IniciarSesion from './paginas/IniciarSesion.jsx'
 import Inicio from './paginas/Inicio.jsx'
 import EliminarCuenta from './paginas/EliminarCuenta.jsx'
 import MiCuenta from './paginas/MiCuenta.jsx'
+import Normas from './paginas/Normas.jsx'
 import PerfilOrganizador from './paginas/PerfilOrganizador.jsx'
+import Privacidad from './paginas/Privacidad.jsx'
 import Registro from './paginas/Registro.jsx'
+import Terminos from './paginas/Terminos.jsx'
 import ProveedorDeSesion from './componentes/ProveedorDeSesion.jsx'
 import { useSesion } from './sesion.js'
 
@@ -16,6 +19,7 @@ export default function App() {
       <main>
         <Pantalla />
       </main>
+      <Pie />
     </ProveedorDeSesion>
   )
 }
@@ -36,6 +40,12 @@ function Pantalla() {
       return <PerfilOrganizador />
     case '/mi-cuenta/eliminar':
       return <EliminarCuenta />
+    case '/terminos':
+      return <Terminos />
+    case '/privacidad':
+      return <Privacidad />
+    case '/normas':
+      return <Normas />
     case '/cuenta-eliminada':
       return (
         <section>
@@ -83,5 +93,16 @@ function Encabezado() {
         )}
       </nav>
     </header>
+  )
+}
+
+// RNF-14: los textos legales quedan a mano desde cualquier pantalla
+function Pie() {
+  return (
+    <footer className="pie">
+      <Enlace a="/terminos">Términos de uso</Enlace>
+      <Enlace a="/privacidad">Privacidad</Enlace>
+      <Enlace a="/normas">Normas de publicación</Enlace>
+    </footer>
   )
 }
