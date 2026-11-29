@@ -6,6 +6,7 @@ import EliminarCuenta from './paginas/EliminarCuenta.jsx'
 import MiCuenta from './paginas/MiCuenta.jsx'
 import Normas from './paginas/Normas.jsx'
 import PerfilOrganizador from './paginas/PerfilOrganizador.jsx'
+import PublicarEvento from './paginas/PublicarEvento.jsx'
 import Privacidad from './paginas/Privacidad.jsx'
 import Registro from './paginas/Registro.jsx'
 import Terminos from './paginas/Terminos.jsx'
@@ -16,11 +17,19 @@ export default function App() {
   return (
     <ProveedorDeSesion>
       <Encabezado />
-      <main>
-        <Pantalla />
-      </main>
+      <Principal />
       <Pie />
     </ProveedorDeSesion>
+  )
+}
+
+// Las pantallas del organizador, como el formulario de publicación, usan el ancho de una computadora
+function Principal() {
+  const { ruta } = useUbicacion()
+  return (
+    <main className={ruta.startsWith('/organizador') ? 'ancho' : undefined}>
+      <Pantalla />
+    </main>
   )
 }
 
@@ -38,6 +47,8 @@ function Pantalla() {
       return <MiCuenta />
     case '/mi-cuenta/organizador':
       return <PerfilOrganizador />
+    case '/organizador/publicar':
+      return <PublicarEvento />
     case '/mi-cuenta/eliminar':
       return <EliminarCuenta />
     case '/terminos':
