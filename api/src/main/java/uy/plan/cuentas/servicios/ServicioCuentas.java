@@ -2,11 +2,13 @@ package uy.plan.cuentas.servicios;
 
 import java.nio.charset.StandardCharsets;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import uy.plan.comun.almacenamiento.AlmacenamientoDeArchivos;
 import uy.plan.comun.excepciones.AplicacionException;
 import uy.plan.comun.excepciones.ConflictoException;
 import uy.plan.comun.excepciones.NoAutenticadoException;
@@ -17,8 +19,8 @@ import uy.plan.cuentas.modelo.Usuario;
 import uy.plan.cuentas.repositorio.RepositorioUsuarios;
 
 /**
- * Registro (CU-06), inicio de sesión (CU-07) y eliminación de la cuenta (CU-10). Las reglas que dependen de los datos del usuario las responde el
- * propio {@link Usuario}; este servicio coordina los pasos y el acceso a la base.
+ * Registro (CU-06), inicio de sesión (CU-07) y eliminación de la cuenta (CU-10). Las reglas que dependen de los
+ * datos del usuario las responde el propio {@link Usuario}; este servicio coordina los pasos y el acceso a la base.
  * <p>
  * El cierre de sesión no pasa por el servidor: como no guarda sesiones, alcanza con que la aplicación web
  * descarte el token.
@@ -32,11 +34,16 @@ public class ServicioCuentas {
 	private final RepositorioUsuarios usuarios;
 	private final PasswordEncoder codificador;
 	private final ServicioTokens tokens;
+	private final AlmacenamientoDeArchivos almacenamiento;
+	private final ApplicationEventPublisher avisos;
 
-	public ServicioCuentas(RepositorioUsuarios usuarios, PasswordEncoder codificador, ServicioTokens tokens) {
+	public ServicioCuentas(RepositorioUsuarios usuarios, PasswordEncoder codificador, ServicioTokens tokens,
+			AlmacenamientoDeArchivos almacenamiento, ApplicationEventPublisher avisos) {
 		this.usuarios = usuarios;
 		this.codificador = codificador;
 		this.tokens = tokens;
+		this.almacenamiento = almacenamiento;
+		this.avisos = avisos;
 	}
 
 	@Transactional
@@ -100,7 +107,16 @@ public class ServicioCuentas {
 		// 2. Validar que se pueda eliminar y que la contraseña sea la correcta (Experto)
 		usuario.validarEliminacion(contrasena, codificador);
 
-		// 3. Eliminarla
+		// 3. Avisar que la cuenta se va a eliminar (patrón Observador): cada módulo borra sus archivos, como las
+		// imágenes de los eventos del organizador
+		avisos.publishEvent(new CuentaPorEliminarse(usuarioId));
+
+		// 4. Borrar la foto del perfil de organizador, si tiene, cuando la base confirme la eliminación
+		if (usuario.esOrganizador()) {
+			almacenamiento.eliminarAlConfirmar(usuario.getPerfilOrganizador().getFotoUrl());
+		}
+
+		// 5. Eliminarla; la base borra en cascada el perfil, los eventos y las interacciones
 		usuarios.delete(usuario);
 	}
 

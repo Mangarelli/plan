@@ -79,6 +79,23 @@ class EventoTest {
 	}
 
 	@Test
+	void tieneUnaPortadaYHastaCuatroImagenesEnLaGaleria() {
+		Evento evento = evento(AHORA.plusDays(1), null, null);
+
+		evento.ponerPortada("/archivos/portada.jpg");
+		for (int i = 1; i <= Evento.MAXIMO_IMAGENES_GALERIA; i++) {
+			evento.agregarImagenDeGaleria("/archivos/galeria" + i + ".jpg");
+		}
+
+		assertThat(evento.getPortada()).isEqualTo("/archivos/portada.jpg");
+		assertThat(evento.getGaleria()).hasSize(4);
+		assertThatThrownBy(() -> evento.agregarImagenDeGaleria("/archivos/quinta.jpg"))
+			.isInstanceOfSatisfying(DatoInvalidoException.class, e -> assertThat(e.getCampos()).containsKey("galeria"));
+		assertThatThrownBy(() -> evento.ponerPortada("/archivos/otra.jpg"))
+			.isInstanceOfSatisfying(DatoInvalidoException.class, e -> assertThat(e.getCampos()).containsKey("portada"));
+	}
+
+	@Test
 	void soloLosEventosActivosSeMuestranAlPublico() {
 		assertThat(EstadoEvento.ACTIVO.esVisibleAlPublico()).isTrue();
 		assertThat(EstadoEvento.INACTIVO.esVisibleAlPublico()).isFalse();

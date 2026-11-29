@@ -29,11 +29,15 @@ import uy.plan.cuentas.modelo.PerfilOrganizador;
  * Evento o actividad publicada por un organizador.
  * <p>
  * Experto: el evento valida sus propias reglas al crearse: las fechas (RF-54), el precio y que la ubicación esté
- * dentro de Uruguay. Se publica activo, sin aprobación previa (RF-60). Las fechas están en hora de Uruguay.
+ * dentro de Uruguay. También controla sus imágenes: una portada y hasta cuatro en la galería (RN2). Se publica
+ * activo, sin aprobación previa (RF-60). Las fechas están en hora de Uruguay.
  */
 @Entity
 @Table(name = "evento")
 public class Evento {
+
+	// RN2: una imagen de portada y hasta cuatro en la galería
+	public static final int MAXIMO_IMAGENES_GALERIA = 4;
 
 	// Rectángulo que contiene a Uruguay, para descartar ubicaciones marcadas fuera del país
 	private static final BigDecimal LATITUD_NORTE = new BigDecimal("-30.0");
@@ -99,6 +103,9 @@ public class Evento {
 	@OneToMany(mappedBy = "evento", cascade = CascadeType.ALL, orphanRemoval = true)
 	private List<EnlaceExterno> enlaces = new ArrayList<>();
 
+	@OneToMany(mappedBy = "evento", cascade = CascadeType.ALL, orphanRemoval = true)
+	private List<Imagen> imagenes = new ArrayList<>();
+
 	protected Evento() {
 	}
 
@@ -140,6 +147,44 @@ public class Evento {
 
 	public void agregarEnlace(String url, String descripcion) {
 		enlaces.add(new EnlaceExterno(this, url, descripcion));
+	}
+
+	// Se llama antes de guardar los archivos, para no guardar imágenes de un evento que no se va a publicar
+	public static void validarCantidadDeImagenes(int imagenesDeGaleria) {
+		if (imagenesDeGaleria > MAXIMO_IMAGENES_GALERIA) {
+			throw new DatoInvalidoException("galeria", "Podés cargar hasta " + MAXIMO_IMAGENES_GALERIA + " imágenes en la galería");
+		}
+	}
+
+	public void ponerPortada(String url) {
+		if (getPortada() != null) {
+			throw new DatoInvalidoException("portada", "El evento ya tiene una imagen de portada");
+		}
+		imagenes.add(new Imagen(this, url, true));
+	}
+
+	public void agregarImagenDeGaleria(String url) {
+		validarCantidadDeImagenes(getGaleria().size() + 1);
+		imagenes.add(new Imagen(this, url, false));
+	}
+
+	public String getPortada() {
+		for (Imagen imagen : imagenes) {
+			if (imagen.esPortada()) {
+				return imagen.getUrl();
+			}
+		}
+		return null;
+	}
+
+	public List<String> getGaleria() {
+		List<String> galeria = new ArrayList<>();
+		for (Imagen imagen : imagenes) {
+			if (!imagen.esPortada()) {
+				galeria.add(imagen.getUrl());
+			}
+		}
+		return galeria;
 	}
 
 	public boolean esGratuito() {

@@ -17,11 +17,13 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import uy.plan.comun.almacenamiento.AlmacenamientoDeArchivos;
 import uy.plan.comun.excepciones.AccesoDenegadoException;
 import uy.plan.comun.excepciones.AplicacionException;
 import uy.plan.comun.excepciones.ConflictoException;
@@ -39,7 +41,9 @@ class ServicioCuentasTest {
 	private final RepositorioUsuarios usuarios = mock(RepositorioUsuarios.class);
 	private final ServicioTokens tokens = mock(ServicioTokens.class);
 	private final PasswordEncoder codificador = new BCryptPasswordEncoder(4);
-	private final ServicioCuentas servicio = new ServicioCuentas(usuarios, codificador, tokens);
+	private final AlmacenamientoDeArchivos almacenamiento = mock(AlmacenamientoDeArchivos.class);
+	private final ApplicationEventPublisher avisos = mock(ApplicationEventPublisher.class);
+	private final ServicioCuentas servicio = new ServicioCuentas(usuarios, codificador, tokens, almacenamiento, avisos);
 
 	@BeforeEach
 	void prepararGuardadoYTokens() {
@@ -135,6 +139,19 @@ class ServicioCuentasTest {
 
 		servicio.eliminar(2L, "clave1234");
 
+		verify(usuarios).delete(ana);
+	}
+
+	@Test
+	void alEliminarLaCuentaSeAvisaALosObservadoresYSeBorraLaFotoDelPerfil() {
+		Usuario ana = organizador(usuario(2, "ana@ejemplo.com", codificador.encode("clave1234")));
+		ana.getPerfilOrganizador().cambiarFoto("/archivos/foto.jpg");
+		existente(ana);
+
+		servicio.eliminar(2L, "clave1234");
+
+		verify(avisos).publishEvent(new CuentaPorEliminarse(2L));
+		verify(almacenamiento).eliminarAlConfirmar("/archivos/foto.jpg");
 		verify(usuarios).delete(ana);
 	}
 

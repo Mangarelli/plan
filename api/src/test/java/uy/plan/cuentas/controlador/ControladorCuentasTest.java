@@ -27,7 +27,9 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import com.jayway.jsonpath.JsonPath;
 
+import uy.plan.comun.almacenamiento.AlmacenamientoDeArchivos;
 import uy.plan.comun.excepciones.GlobalExceptionHandler;
+import uy.plan.comun.imagenes.OptimizadorDeImagenes;
 import uy.plan.comun.seguridad.ConfiguracionSeguridad;
 import uy.plan.cuentas.modelo.EstadoCuenta;
 import uy.plan.cuentas.modelo.Usuario;
@@ -40,7 +42,8 @@ import uy.plan.cuentas.servicios.ServicioTokens;
  * con un mapa en memoria detrás del repositorio.
  */
 @WebMvcTest(ControladorCuentas.class)
-@Import({ ConfiguracionSeguridad.class, ServicioTokens.class, ServicioCuentas.class, GlobalExceptionHandler.class })
+@Import({ ConfiguracionSeguridad.class, ServicioTokens.class, ServicioCuentas.class, GlobalExceptionHandler.class,
+		OptimizadorDeImagenes.class })
 class ControladorCuentasTest {
 
 	@Autowired
@@ -48,6 +51,9 @@ class ControladorCuentasTest {
 
 	@Autowired
 	PasswordEncoder contrasenas;
+
+	@MockitoBean
+	AlmacenamientoDeArchivos almacenamiento;
 
 	@MockitoBean
 	RepositorioUsuarios usuarios;

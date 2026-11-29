@@ -68,6 +68,7 @@ function PerfilDeOrganizador() {
       {!perfil && !error && <p className="suave">Cargando…</p>}
       {perfil && (
         <>
+          {perfil.fotoUrl && <img className="foto-perfil" src={perfil.fotoUrl} alt="Foto del perfil" />}
           <dl className="datos">
             <dt>Nombre público</dt>
             <dd>{perfil.nombrePublico}</dd>

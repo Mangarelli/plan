@@ -87,6 +87,13 @@ public class PerfilOrganizador {
 		return PREFIJO_URUGUAY + digitos;
 	}
 
+	// RF-51: cambia la foto y devuelve la anterior, para que se pueda borrar el archivo
+	public String cambiarFoto(String url) {
+		String anterior = fotoUrl;
+		fotoUrl = url;
+		return anterior;
+	}
+
 	// 59899123456 -> 099 123 456
 	public String getWhatsappLocal() {
 		String local = "0" + whatsapp.substring(PREFIJO_URUGUAY.length());

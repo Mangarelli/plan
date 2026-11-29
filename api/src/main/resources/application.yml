@@ -12,6 +12,17 @@ spring:
     hibernate:
       # La estructura de la base la crean los scripts SQL numerados; Hibernate solo verifica que coincida
       ddl-auto: validate
+  # Imágenes que suben los usuarios: hasta 10 MB cada una y 50 MB por solicitud (portada y galería juntas)
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 50MB
+
+# Dónde se guardan los archivos subidos: "local" usa una carpeta del equipo; en AWS se usará S3
+plan:
+  archivos:
+    tipo: ${ARCHIVOS_TIPO:local}
+    carpeta: ${ARCHIVOS_CARPETA:archivos}
 
 server:
   port: ${PORT:8080}

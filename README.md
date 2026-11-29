@@ -22,7 +22,7 @@ cd api
 mvn spring-boot:run
 ```
 
-La conexión a la base se configura con las variables de entorno `DB_URL`, `DB_USERNAME` y `DB_PASSWORD` (por defecto, `jdbc:mysql://localhost:3306/plan` con el usuario `plan`). La clave con la que se firman los tokens de sesión se carga desde `JWT_CLAVE`, con al menos 32 caracteres; en el entorno local puede omitirse, y entonces se genera una al azar en cada arranque y las sesiones abiertas se pierden al reiniciar. Al iniciar, el servidor aplica en orden los scripts de `api/src/main/resources/db/migration` que la base todavía no tenga, de modo que basta con crear la base vacía.
+La conexión a la base se configura con las variables de entorno `DB_URL`, `DB_USERNAME` y `DB_PASSWORD` (por defecto, `jdbc:mysql://localhost:3306/plan` con el usuario `plan`). La clave con la que se firman los tokens de sesión se carga desde `JWT_CLAVE`, con al menos 32 caracteres; en el entorno local puede omitirse, y entonces se genera una al azar en cada arranque y las sesiones abiertas se pierden al reiniciar. Las imágenes que suben los usuarios se guardan en la carpeta `api/archivos` (se puede cambiar con `ARCHIVOS_CARPETA`); en AWS se guardarán en S3. Al iniciar, el servidor aplica en orden los scripts de `api/src/main/resources/db/migration` que la base todavía no tenga, de modo que basta con crear la base vacía.
 
 Aplicación web (queda en http://localhost:5173 y deriva las solicitudes a `/api` al servidor):
 
