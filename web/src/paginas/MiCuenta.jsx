@@ -76,9 +76,14 @@ function PerfilDeOrganizador() {
             <dt>WhatsApp</dt>
             <dd>{perfil.whatsapp}</dd>
           </dl>
-          <Enlace a="/mi-cuenta/organizador" className="boton secundario">
-            Editar perfil
-          </Enlace>
+          <div className="acciones">
+            <Enlace a="/organizador/publicar" className="boton">
+              Publicar evento
+            </Enlace>
+            <Enlace a="/mi-cuenta/organizador" className="boton secundario">
+              Editar perfil
+            </Enlace>
+          </div>
         </>
       )}
     </section>

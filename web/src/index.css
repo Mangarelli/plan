@@ -140,7 +140,17 @@ a {
   font: inherit;
 }
 
-.campo input[aria-invalid='true'] {
+.campo select {
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  font: inherit;
+  background: var(--fondo);
+}
+
+.campo input[aria-invalid='true'],
+.campo select[aria-invalid='true'],
+.campo textarea[aria-invalid='true'] {
   border-color: var(--error);
 }
 
@@ -213,4 +223,107 @@ h2 {
   border-top: 1px solid var(--borde);
   font-size: 0.9rem;
   color: var(--texto-suave);
+}
+
+/* Pantallas anchas del organizador */
+main.ancho {
+  max-width: 960px;
+}
+
+/* Formulario de publicación: datos a la izquierda y mapa a la derecha (en celular, uno debajo del otro) */
+.formulario form.dos-columnas {
+  display: grid;
+  gap: 16px 32px;
+}
+
+.dos-columnas .columna {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.fila {
+  display: grid;
+  gap: 16px;
+}
+
+.pie-de-formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pie-de-formulario .acciones {
+  justify-content: flex-end;
+}
+
+.formulario .pie-de-formulario .boton {
+  width: auto;
+}
+
+@media (min-width: 768px) {
+  .formulario form.dos-columnas {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .pie-de-formulario {
+    grid-column: 1 / -1;
+  }
+
+  .fila {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+fieldset.campo {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+fieldset.campo legend,
+.campo .etiqueta {
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.opciones-precio {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 8px;
+}
+
+.enlace-externo {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.enlace-externo input {
+  min-width: 0;
+}
+
+/* Mapa: Leaflet necesita un alto definido */
+.mapa {
+  height: 320px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.mapa.invalido {
+  border-color: var(--error);
+}
+
+.mapa .lienzo {
+  height: 100%;
+  border-radius: 8px;
+}
+
+@media (min-width: 768px) {
+  .dos-columnas .mapa {
+    height: 420px;
+  }
 }
