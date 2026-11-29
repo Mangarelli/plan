@@ -3,6 +3,7 @@ package uy.plan.comun.seguridad;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.ZoneId;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -56,6 +57,7 @@ public class ConfiguracionSeguridad {
 			.authorizeHttpRequests(acceso -> acceso
 				.requestMatchers("/api/salud", "/api/docs/**", "/error").permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/cuentas", "/api/cuentas/sesion").permitAll()
+				.requestMatchers(HttpMethod.GET, "/api/categorias", "/api/departamentos").permitAll()
 				.requestMatchers("/api/organizador/**").hasRole("ORGANIZADOR")
 				.requestMatchers("/api/admin/**").hasRole("ADMINISTRADOR")
 				.anyRequest().authenticated())
@@ -104,8 +106,9 @@ public class ConfiguracionSeguridad {
 		return decodificador;
 	}
 
+	// Hora de Uruguay, en la que se guardan las fechas de los eventos, aunque el servidor esté en otra zona horaria
 	@Bean
 	Clock reloj() {
-		return Clock.systemDefaultZone();
+		return Clock.system(ZoneId.of("America/Montevideo"));
 	}
 }
