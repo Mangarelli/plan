@@ -1,19 +1,25 @@
 package uy.plan.eventos.controlador;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static uy.plan.comun.imagenes.ImagenesDePrueba.imagen;
 import static uy.plan.cuentas.UsuariosDePrueba.organizador;
 import static uy.plan.cuentas.UsuariosDePrueba.usuario;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,11 +31,15 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
+import uy.plan.comun.almacenamiento.AlmacenamientoDeArchivos;
 import uy.plan.comun.excepciones.GlobalExceptionHandler;
+import uy.plan.comun.imagenes.OptimizadorDeImagenes;
 import uy.plan.comun.seguridad.ConfiguracionSeguridad;
 import uy.plan.cuentas.modelo.Usuario;
 import uy.plan.cuentas.repositorio.RepositorioUsuarios;
@@ -42,10 +52,10 @@ import uy.plan.eventos.repositorio.RepositorioEventos;
 import uy.plan.eventos.servicios.ServicioCatalogos;
 import uy.plan.eventos.servicios.ServicioEventos;
 
-/** Recorre por HTTP la publicación de un evento (CU-19) y las listas del formulario, con la seguridad activa. */
+/** Recorre por HTTP la publicación de un evento con sus imágenes (CU-19) y las listas del formulario. */
 @WebMvcTest({ ControladorEventosOrganizador.class, ControladorCatalogos.class })
 @Import({ ConfiguracionSeguridad.class, ServicioTokens.class, ServicioEventos.class, ServicioCatalogos.class,
-		GlobalExceptionHandler.class, ControladorEventosOrganizadorTest.RelojFijo.class })
+		GlobalExceptionHandler.class, OptimizadorDeImagenes.class, ControladorEventosOrganizadorTest.RelojFijo.class })
 class ControladorEventosOrganizadorTest {
 
 	// Las pruebas corren como si fuera el 1 de diciembre de 2026 a las 10:00 en Uruguay
@@ -78,6 +88,9 @@ class ControladorEventosOrganizadorTest {
 	@MockitoBean
 	RepositorioDepartamentos departamentos;
 
+	@MockitoBean
+	AlmacenamientoDeArchivos almacenamiento;
+
 	private String tokenDeOrganizador;
 
 	@BeforeEach
@@ -90,6 +103,8 @@ class ControladorEventosOrganizadorTest {
 		when(categorias.findAll(any(Sort.class))).thenReturn(List.of(new Categoria(1L, "Música"), new Categoria(12L, "Otros")));
 		when(departamentos.findAll(any(Sort.class))).thenReturn(List.of(new Departamento(1L, "Artigas")));
 		when(eventos.save(any())).thenAnswer(invocacion -> invocacion.getArgument(0));
+		AtomicInteger numero = new AtomicInteger();
+		when(almacenamiento.guardar(any(), anyString())).thenAnswer(i -> "/archivos/imagen-" + numero.incrementAndGet() + ".jpg");
 	}
 
 	@Test
@@ -102,7 +117,40 @@ class ControladorEventosOrganizadorTest {
 			.andExpect(jsonPath("$.estado").value("ACTIVO"))
 			.andExpect(jsonPath("$.gratuito").value(false))
 			.andExpect(jsonPath("$.organizador").value("Ana Eventos"))
+			.andExpect(jsonPath("$.portada").doesNotExist())
 			.andExpect(jsonPath("$.enlaces[0].descripcion").value("Comprar entradas"));
+	}
+
+	@Test
+	void seLePuedenCargarUnaPortadaYUnaGaleria() throws Exception {
+		publicar(tokenDeOrganizador, evento(1, "2026-12-20T21:00:00", "null"),
+				archivo("portada", imagen(2000, 1500, "jpg")), archivo("galeria", imagen(800, 600, "png")),
+				archivo("galeria", imagen(800, 600, "jpg")))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.portada").value("/archivos/imagen-1.jpg"))
+			.andExpect(jsonPath("$.galeria.length()").value(2));
+	}
+
+	@Test
+	void masDeCuatroImagenesEnLaGaleriaSeRechazanSinGuardarNada() throws Exception {
+		MockMultipartFile[] galeria = new MockMultipartFile[5];
+		for (int i = 0; i < galeria.length; i++) {
+			galeria[i] = archivo("galeria", imagen(100, 100, "jpg"));
+		}
+
+		publicar(tokenDeOrganizador, evento(1, "2026-12-20T21:00:00", "null"), galeria)
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.campos.galeria").value("Podés cargar hasta 4 imágenes en la galería"));
+		verify(almacenamiento, never()).guardar(any(), anyString());
+	}
+
+	@Test
+	void unArchivoQueNoEsImagenSeRechazaEnSuCampo() throws Exception {
+		publicar(tokenDeOrganizador, evento(1, "2026-12-20T21:00:00", "null"),
+				archivo("portada", "no es una imagen".getBytes(StandardCharsets.UTF_8)))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.campos.portada").value("La imagen tiene que ser JPG o PNG"));
+		verify(eventos, never()).save(any());
 	}
 
 	@Test
@@ -150,9 +198,18 @@ class ControladorEventosOrganizadorTest {
 			.andExpect(jsonPath("$[0].nombre").value("Artigas"));
 	}
 
-	private ResultActions publicar(String token, String cuerpo) throws Exception {
-		return mvc.perform(post(PUBLICAR).header("Authorization", "Bearer " + token)
-			.contentType(MediaType.APPLICATION_JSON).content(cuerpo));
+	// Como lo envía la aplicación web: los datos en JSON en la parte "datos" y las imágenes como archivos
+	private ResultActions publicar(String token, String datos, MockMultipartFile... imagenes) throws Exception {
+		MockMultipartHttpServletRequestBuilder solicitud = multipart(PUBLICAR);
+		solicitud.file(new MockMultipartFile("datos", "", MediaType.APPLICATION_JSON_VALUE, datos.getBytes(StandardCharsets.UTF_8)));
+		for (MockMultipartFile imagen : imagenes) {
+			solicitud.file(imagen);
+		}
+		return mvc.perform(solicitud.header("Authorization", "Bearer " + token));
+	}
+
+	private static MockMultipartFile archivo(String parte, byte[] contenido) {
+		return new MockMultipartFile(parte, "imagen", "application/octet-stream", contenido);
 	}
 
 	// fin va con comillas si es una fecha, o null

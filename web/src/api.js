@@ -37,11 +37,14 @@ export function cuandoVenzaLaSesion(accion) {
   alVencerLaSesion = accion
 }
 
-// publica: no envía el token, para que un token vencido no impida registrarse o iniciar sesión
+// publica: no envía el token, para que un token vencido no impida registrarse o iniciar sesión.
+// datos: un objeto, que se envía como JSON, o un FormData, para enviar archivos como las imágenes.
 export async function pedir(ruta, { metodo = 'GET', datos, publica = false } = {}) {
   const token = publica ? null : tokenGuardado()
+  const conArchivos = datos instanceof FormData
   const encabezados = {}
-  if (datos !== undefined) encabezados['Content-Type'] = 'application/json'
+  // Con archivos, el navegador arma el encabezado multipart por su cuenta
+  if (datos !== undefined && !conArchivos) encabezados['Content-Type'] = 'application/json'
   if (token) encabezados.Authorization = `Bearer ${token}`
 
   let respuesta
@@ -49,7 +52,7 @@ export async function pedir(ruta, { metodo = 'GET', datos, publica = false } = {
     respuesta = await fetch(ruta, {
       method: metodo,
       headers: encabezados,
-      body: datos === undefined ? undefined : JSON.stringify(datos),
+      body: datos === undefined || conArchivos ? datos : JSON.stringify(datos),
     })
   } catch {
     throw new ErrorDeApi(0, 'No se pudo conectar con el servidor. Revisá tu conexión e intentá de nuevo.')

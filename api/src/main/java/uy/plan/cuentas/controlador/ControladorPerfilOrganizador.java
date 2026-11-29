@@ -1,13 +1,16 @@
 package uy.plan.cuentas.controlador;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.validation.Valid;
 import uy.plan.cuentas.dto.ActivacionPerfilDto;
@@ -42,6 +45,12 @@ public class ControladorPerfilOrganizador {
 	@PutMapping("/api/organizador/perfil")
 	public PerfilOrganizadorDto editar(Authentication autenticacion, @Valid @RequestBody EdicionPerfilDto datos) {
 		return servicioPerfil.editar(usuarioId(autenticacion), datos.nombrePublico(), datos.descripcion(), datos.whatsapp());
+	}
+
+	// RF-51: la foto del perfil llega como archivo
+	@PutMapping(path = "/api/organizador/perfil/foto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	public PerfilOrganizadorDto cambiarFoto(Authentication autenticacion, @RequestPart("foto") MultipartFile foto) {
+		return servicioPerfil.cambiarFoto(usuarioId(autenticacion), foto);
 	}
 
 	// El nombre de la autenticación es el id del usuario que viaja en el token

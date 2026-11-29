@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { pedir } from '../api.js'
 import Campo from '../componentes/Campo.jsx'
 import Enlace from '../componentes/Enlace.jsx'
+import ImagenesDelEvento from '../componentes/ImagenesDelEvento.jsx'
 import RequiereSesion from '../componentes/RequiereSesion.jsx'
 import SelectorDeUbicacion from '../componentes/mapa/SelectorDeUbicacion.jsx'
 import { useSesion } from '../sesion.js'
@@ -48,6 +49,8 @@ function FormularioDeEvento() {
   const [datos, setDatos] = useState(VACIO)
   const [ubicacion, setUbicacion] = useState(null)
   const [enlaces, setEnlaces] = useState([])
+  const [portada, setPortada] = useState(null)
+  const [galeria, setGaleria] = useState([])
   const [errores, setErrores] = useState({})
   const [mensaje, setMensaje] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -74,28 +77,44 @@ function FormularioDeEvento() {
     setErrores({ ...errores, enlaces: undefined })
   }
 
+  const cambiarPortada = (archivo) => {
+    setPortada(archivo)
+    setErrores({ ...errores, portada: undefined })
+  }
+
+  const cambiarGaleria = (archivos) => {
+    setGaleria(archivos)
+    setErrores({ ...errores, galeria: undefined })
+  }
+
+  const errorDeImagenes = (campo, texto) => setErrores({ ...errores, [campo]: texto })
+
   const publicar = async (evento) => {
     evento.preventDefault()
     setEnviando(true)
     setMensaje('')
+    // Los datos van como JSON en la parte "datos" y las imágenes como archivos, en una sola solicitud: si algo
+    // falla, el evento no se publica (ER2)
+    const datosDelEvento = {
+      titulo: datos.titulo,
+      descripcion: datos.descripcion,
+      categoriaId: datos.categoriaId || null,
+      departamentoId: datos.departamentoId || null,
+      fechaInicio: datos.fechaInicio || null,
+      fechaFin: datos.fechaFin || null,
+      // Sin precio, el evento es gratuito
+      precio: datos.gratuito ? null : datos.precio || null,
+      direccion: datos.direccion,
+      latitud: ubicacion?.latitud ?? null,
+      longitud: ubicacion?.longitud ?? null,
+      enlaces: enlaces.filter((enlace) => enlace.url.trim() !== ''),
+    }
+    const envio = new FormData()
+    envio.append('datos', new Blob([JSON.stringify(datosDelEvento)], { type: 'application/json' }))
+    if (portada) envio.append('portada', portada)
+    for (const imagen of galeria) envio.append('galeria', imagen)
     try {
-      const creado = await pedir('/api/organizador/eventos', {
-        metodo: 'POST',
-        datos: {
-          titulo: datos.titulo,
-          descripcion: datos.descripcion,
-          categoriaId: datos.categoriaId || null,
-          departamentoId: datos.departamentoId || null,
-          fechaInicio: datos.fechaInicio || null,
-          fechaFin: datos.fechaFin || null,
-          // Sin precio, el evento es gratuito
-          precio: datos.gratuito ? null : datos.precio || null,
-          direccion: datos.direccion,
-          latitud: ubicacion?.latitud ?? null,
-          longitud: ubicacion?.longitud ?? null,
-          enlaces: enlaces.filter((enlace) => enlace.url.trim() !== ''),
-        },
-      })
+      const creado = await pedir('/api/organizador/eventos', { metodo: 'POST', datos: envio })
       setPublicado(creado)
     } catch (error) {
       setErrores(error.campos ?? {})
@@ -109,6 +128,8 @@ function FormularioDeEvento() {
     setDatos(VACIO)
     setUbicacion(null)
     setEnlaces([])
+    setPortada(null)
+    setGaleria([])
     setErrores({})
   }
 
@@ -240,6 +261,14 @@ function FormularioDeEvento() {
               <small className="suave">Tocá el mapa para marcar el lugar. Podés arrastrar el marcador para ajustarlo.</small>
             )}
           </div>
+          <ImagenesDelEvento
+            portada={portada}
+            galeria={galeria}
+            alCambiarPortada={cambiarPortada}
+            alCambiarGaleria={cambiarGaleria}
+            errores={errores}
+            alError={errorDeImagenes}
+          />
         </div>
 
         <div className="pie-de-formulario">
@@ -267,6 +296,7 @@ function EventoPublicado({ evento, alPublicarOtro }) {
   const fecha = new Date(evento.fechaInicio).toLocaleString('es-UY', { dateStyle: 'full', timeStyle: 'short', hourCycle: 'h23' })
   return (
     <section className="aviso">
+      {evento.portada && <img className="portada-publicada" src={evento.portada} alt={`Portada de ${evento.titulo}`} />}
       <h1>Tu evento se publicó</h1>
       <p>
         <strong>{evento.titulo}</strong> ya está activo en {evento.departamento}, el {fecha}.

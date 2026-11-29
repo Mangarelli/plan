@@ -9,6 +9,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import uy.plan.comun.dto.ErrorDto;
 
@@ -33,6 +34,12 @@ public class GlobalExceptionHandler {
 			campos.putIfAbsent(campo.getField(), campo.getDefaultMessage());
 		}
 		return ResponseEntity.badRequest().body(new ErrorDto("Revisá los datos ingresados", campos));
+	}
+
+	// Un archivo supera el tamaño máximo configurado en spring.servlet.multipart (RF-58)
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	public ResponseEntity<ErrorDto> archivoDemasiadoGrande(MaxUploadSizeExceededException error) {
+		return ResponseEntity.badRequest().body(new ErrorDto("Cada imagen puede pesar hasta 10 MB", Map.of()));
 	}
 
 	// El cuerpo de la solicitud no es un JSON válido

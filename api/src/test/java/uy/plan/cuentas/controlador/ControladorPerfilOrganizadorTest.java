@@ -1,12 +1,16 @@
 package uy.plan.cuentas.controlador;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static uy.plan.comun.imagenes.ImagenesDePrueba.imagen;
 import static uy.plan.cuentas.UsuariosDePrueba.conRol;
 import static uy.plan.cuentas.UsuariosDePrueba.usuario;
 
@@ -17,13 +21,18 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
+import uy.plan.comun.almacenamiento.AlmacenamientoDeArchivos;
 import uy.plan.comun.excepciones.GlobalExceptionHandler;
+import uy.plan.comun.imagenes.OptimizadorDeImagenes;
 import uy.plan.comun.seguridad.ConfiguracionSeguridad;
 import uy.plan.cuentas.modelo.Rol;
 import uy.plan.cuentas.modelo.Usuario;
@@ -33,7 +42,8 @@ import uy.plan.cuentas.servicios.ServicioTokens;
 
 /** Recorre por HTTP la activación y la edición del perfil de organizador (CU-18) con la seguridad activa. */
 @WebMvcTest(ControladorPerfilOrganizador.class)
-@Import({ ConfiguracionSeguridad.class, ServicioTokens.class, ServicioPerfilOrganizador.class, GlobalExceptionHandler.class })
+@Import({ ConfiguracionSeguridad.class, ServicioTokens.class, ServicioPerfilOrganizador.class, GlobalExceptionHandler.class,
+		OptimizadorDeImagenes.class })
 class ControladorPerfilOrganizadorTest {
 
 	private static final String ACTIVAR = "/api/cuentas/perfil-organizador";
@@ -44,6 +54,9 @@ class ControladorPerfilOrganizadorTest {
 
 	@Autowired
 	ServicioTokens tokens;
+
+	@MockitoBean
+	AlmacenamientoDeArchivos almacenamiento;
 
 	@MockitoBean
 	RepositorioUsuarios usuarios;
@@ -103,6 +116,17 @@ class ControladorPerfilOrganizadorTest {
 	}
 
 	@Test
+	void elOrganizadorCambiaSuFotoYSeBorraLaAnterior() throws Exception {
+		pedir(post(ACTIVAR), token, activacion("Ana Eventos", "099 123 456", true));
+		when(almacenamiento.guardar(any(), anyString())).thenReturn("/archivos/foto-1.jpg", "/archivos/foto-2.jpg");
+
+		subirFoto().andExpect(status().isOk()).andExpect(jsonPath("$.fotoUrl").value("/archivos/foto-1.jpg"));
+		subirFoto().andExpect(status().isOk()).andExpect(jsonPath("$.fotoUrl").value("/archivos/foto-2.jpg"));
+
+		verify(almacenamiento).eliminarAlConfirmar("/archivos/foto-1.jpg");
+	}
+
+	@Test
 	void sinPerfilNoSeAccedeALasRutasDeOrganizador() throws Exception {
 		pedir(get(PERFIL), token, null).andExpect(status().isForbidden());
 	}
@@ -132,6 +156,12 @@ class ControladorPerfilOrganizadorTest {
 			solicitud.contentType(MediaType.APPLICATION_JSON).content(cuerpo);
 		}
 		return mvc.perform(solicitud);
+	}
+
+	private ResultActions subirFoto() throws Exception {
+		MockMultipartHttpServletRequestBuilder solicitud = multipart(HttpMethod.PUT, PERFIL + "/foto");
+		solicitud.file(new MockMultipartFile("foto", "foto.jpg", "image/jpeg", imagen(1200, 900, "jpg")));
+		return mvc.perform(solicitud.header("Authorization", "Bearer " + token));
 	}
 
 	private Usuario existente(Usuario usuario) {

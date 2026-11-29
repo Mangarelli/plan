@@ -3,6 +3,7 @@ import { pedir } from '../api.js'
 import Campo from '../componentes/Campo.jsx'
 import Enlace from '../componentes/Enlace.jsx'
 import RequiereSesion from '../componentes/RequiereSesion.jsx'
+import { errorDeImagen } from '../imagenes.js'
 import { navegar } from '../navegacion.js'
 import { useSesion } from '../sesion.js'
 
@@ -146,6 +147,7 @@ function EdicionDePerfil() {
   return (
     <section className="formulario">
       <h1>Editar perfil de organizador</h1>
+      <FotoDelPerfil url={datos.fotoUrl} alCambiar={(fotoUrl) => setDatos({ ...datos, fotoUrl })} />
       <form onSubmit={guardar} noValidate>
         <Campo
           etiqueta="Nombre público"
@@ -187,5 +189,44 @@ function EdicionDePerfil() {
         <Enlace a="/mi-cuenta">Volver a mi cuenta</Enlace>
       </p>
     </section>
+  )
+}
+
+// RF-51: la foto se sube apenas se elige, por separado del resto del perfil
+function FotoDelPerfil({ url, alCambiar }) {
+  const [error, setError] = useState('')
+  const [subiendo, setSubiendo] = useState(false)
+
+  const elegir = async (evento) => {
+    const archivo = evento.target.files[0]
+    evento.target.value = ''
+    if (!archivo) return
+    const problema = errorDeImagen(archivo)
+    if (problema) return setError(problema)
+    setError('')
+    setSubiendo(true)
+    const envio = new FormData()
+    envio.append('foto', archivo)
+    try {
+      const perfil = await pedir('/api/organizador/perfil/foto', { metodo: 'PUT', datos: envio })
+      alCambiar(perfil.fotoUrl)
+    } catch (e) {
+      setError(e.campos?.foto ?? e.message)
+    }
+    setSubiendo(false)
+  }
+
+  return (
+    <div className="campo foto-del-perfil">
+      <span className="etiqueta">Foto</span>
+      <div className="fila-foto">
+        {url ? <img src={url} alt="Foto del perfil" /> : <div className="sin-foto" aria-hidden="true" />}
+        <label className="boton secundario">
+          <input type="file" accept="image/jpeg,image/png" onChange={elegir} disabled={subiendo} />
+          {subiendo ? 'Subiendo…' : url ? 'Cambiar foto' : 'Elegir foto'}
+        </label>
+      </div>
+      {error ? <small className="error">{error}</small> : <small className="suave">JPG o PNG, hasta 10 MB.</small>}
+    </div>
   )
 }

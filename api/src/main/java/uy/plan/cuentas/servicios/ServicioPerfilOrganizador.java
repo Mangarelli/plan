@@ -1,11 +1,18 @@
 package uy.plan.cuentas.servicios;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import uy.plan.comun.almacenamiento.AlmacenamientoDeArchivos;
 import uy.plan.comun.excepciones.ConflictoException;
+import uy.plan.comun.excepciones.DatoInvalidoException;
 import uy.plan.comun.excepciones.NoEncontradoException;
+import uy.plan.comun.imagenes.OptimizadorDeImagenes;
 import uy.plan.cuentas.dto.PerfilOrganizadorDto;
 import uy.plan.cuentas.modelo.PerfilOrganizador;
 import uy.plan.cuentas.modelo.Usuario;
@@ -15,16 +22,23 @@ import uy.plan.cuentas.repositorio.RepositorioUsuarios;
  * Activación y edición del perfil de organizador (CU-18). Las reglas están en el modelo: el usuario decide si
  * puede activar el perfil y el perfil valida su WhatsApp; este servicio busca al usuario y guarda los cambios.
  * <p>
- * La foto del perfil (RF-51) se agrega cuando la plataforma permita subir imágenes, junto con la portada de los
- * eventos (CU-19).
+ * La foto del perfil (RF-51) se valida y se optimiza como las imágenes de los eventos.
  */
 @Service
 public class ServicioPerfilOrganizador {
 
-	private final RepositorioUsuarios usuarios;
+	// La foto del perfil se muestra chica, así que alcanza con 800 píxeles de lado
+	private static final int LADO_MAXIMO_FOTO = 800;
 
-	public ServicioPerfilOrganizador(RepositorioUsuarios usuarios) {
+	private final RepositorioUsuarios usuarios;
+	private final OptimizadorDeImagenes optimizador;
+	private final AlmacenamientoDeArchivos almacenamiento;
+
+	public ServicioPerfilOrganizador(RepositorioUsuarios usuarios, OptimizadorDeImagenes optimizador,
+			AlmacenamientoDeArchivos almacenamiento) {
 		this.usuarios = usuarios;
+		this.optimizador = optimizador;
+		this.almacenamiento = almacenamiento;
 	}
 
 	@Transactional
@@ -58,6 +72,30 @@ public class ServicioPerfilOrganizador {
 
 		// 2. Editarlo; el perfil valida el WhatsApp. JPA guarda los cambios al terminar la transacción
 		perfil.editar(nombrePublico, descripcion, whatsapp);
+		return new PerfilOrganizadorDto(perfil);
+	}
+
+	@Transactional
+	public PerfilOrganizadorDto cambiarFoto(Long usuarioId, MultipartFile foto) {
+		// 1. Buscar el perfil del usuario
+		PerfilOrganizador perfil = buscarPerfil(usuarioId);
+		if (foto == null || foto.isEmpty()) {
+			throw new DatoInvalidoException("foto", "Elegí una imagen");
+		}
+
+		// 2. Validar y optimizar la imagen (RF-58, RNF-07)
+		byte[] optimizada;
+		try {
+			optimizada = optimizador.optimizar(foto.getBytes(), LADO_MAXIMO_FOTO, "foto");
+		}
+		catch (IOException e) {
+			throw new UncheckedIOException("No se pudo leer la imagen subida", e);
+		}
+
+		// 3. Guardar la nueva y borrar la anterior cuando la base confirme el cambio
+		String nueva = almacenamiento.guardar(optimizada, "jpg");
+		almacenamiento.eliminarSiSeDeshace(nueva);
+		almacenamiento.eliminarAlConfirmar(perfil.cambiarFoto(nueva));
 		return new PerfilOrganizadorDto(perfil);
 	}
 

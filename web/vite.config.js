@@ -9,6 +9,8 @@ export default defineConfig({
     proxy: {
       // API_URL permite apuntar a un servidor en otro puerto
       '/api': process.env.API_URL ?? 'http://localhost:8080',
+      // Imágenes subidas, que en el entorno local guarda y muestra el servidor
+      '/archivos': process.env.API_URL ?? 'http://localhost:8080',
     },
   },
 })

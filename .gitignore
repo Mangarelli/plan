@@ -1,4 +1,5 @@
 # Java / Maven
+api/archivos/
 api/target/
 capacitacion/*/target/
 *.class

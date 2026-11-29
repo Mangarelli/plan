@@ -327,3 +327,91 @@ fieldset.campo legend,
     height: 420px;
   }
 }
+
+/* Imágenes: zona para elegir archivos y vistas previas */
+.zona-de-carga {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+  border: 1px dashed var(--borde);
+  border-radius: 8px;
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+
+.zona-de-carga.chica {
+  min-height: 0;
+  aspect-ratio: 1;
+  font-size: 1.5rem;
+}
+
+.zona-de-carga input,
+.foto-del-perfil input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.galeria {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.vista-previa {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.vista-previa img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.vista-previa.portada img {
+  aspect-ratio: 16 / 9;
+}
+
+.portada-publicada {
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+
+/* Foto del perfil de organizador */
+.fila-foto {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.fila-foto img,
+.fila-foto .sin-foto,
+.foto-perfil {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--borde);
+}
+
+.foto-perfil {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.foto-del-perfil {
+  margin-bottom: 16px;
+}
+
+.foto-del-perfil .boton {
+  width: auto;
+}

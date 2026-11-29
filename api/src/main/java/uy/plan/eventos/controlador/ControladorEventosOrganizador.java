@@ -1,12 +1,16 @@
 package uy.plan.eventos.controlador;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.validation.Valid;
 import uy.plan.eventos.dto.EventoDto;
@@ -24,10 +28,13 @@ public class ControladorEventosOrganizador {
 		this.servicioEventos = servicioEventos;
 	}
 
-	// CU-19 Publicar un evento
-	@PostMapping
+	// CU-19 Publicar un evento: los datos llegan como JSON en la parte "datos" y las imágenes como archivos
+	@PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	@ResponseStatus(HttpStatus.CREATED)
-	public EventoDto publicar(Authentication autenticacion, @Valid @RequestBody PublicacionEventoDto datos) {
-		return servicioEventos.publicar(Long.valueOf(autenticacion.getName()), datos);
+	public EventoDto publicar(Authentication autenticacion,
+			@Valid @RequestPart("datos") PublicacionEventoDto datos,
+			@RequestPart(name = "portada", required = false) MultipartFile portada,
+			@RequestPart(name = "galeria", required = false) List<MultipartFile> galeria) {
+		return servicioEventos.publicar(Long.valueOf(autenticacion.getName()), datos, portada, galeria);
 	}
 }
