@@ -486,3 +486,74 @@ fieldset.campo legend,
   font-size: 0.8rem;
   color: var(--texto-suave);
 }
+
+/* Ficha del evento (CU-03) */
+.ficha {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ficha h1 {
+  margin: 4px 0;
+}
+
+.ficha p {
+  margin: 0;
+}
+
+.ficha .etiqueta-categoria {
+  align-self: flex-start;
+}
+
+.ficha .mapa {
+  height: 220px;
+  margin: 8px 0;
+}
+
+.volver {
+  align-self: flex-start;
+  color: var(--texto-suave);
+  text-decoration: none;
+}
+
+.galeria-ficha img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--fondo-suave);
+}
+
+.puntos {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.punto {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 1px solid var(--texto-suave);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.punto.actual {
+  background: var(--texto);
+  border-color: var(--texto);
+}
+
+.descripcion {
+  white-space: pre-line;
+}
+
+.enlaces-externos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

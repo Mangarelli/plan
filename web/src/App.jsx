@@ -3,6 +3,7 @@ import { navegar, useUbicacion } from './navegacion.js'
 import IniciarSesion from './paginas/IniciarSesion.jsx'
 import Inicio from './paginas/Inicio.jsx'
 import EliminarCuenta from './paginas/EliminarCuenta.jsx'
+import FichaDeEvento from './paginas/FichaDeEvento.jsx'
 import MiCuenta from './paginas/MiCuenta.jsx'
 import Normas from './paginas/Normas.jsx'
 import PerfilOrganizador from './paginas/PerfilOrganizador.jsx'
@@ -65,13 +66,17 @@ function Pantalla() {
           <Enlace a="/">Ir al inicio</Enlace>
         </section>
       )
-    default:
+    default: {
+      // Direcciones con un dato variable, como la ficha de un evento: /eventos/12
+      const ficha = ruta.match(/^\/eventos\/(\d+)$/)
+      if (ficha) return <FichaDeEvento id={ficha[1]} />
       return (
         <section>
           <h1>No encontramos esta página</h1>
           <Enlace a="/">Ir al inicio</Enlace>
         </section>
       )
+    }
   }
 }
 
