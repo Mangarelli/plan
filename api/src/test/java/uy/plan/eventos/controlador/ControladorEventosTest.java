@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,7 +41,10 @@ import uy.plan.eventos.repositorio.RepositorioDepartamentos;
 import uy.plan.eventos.repositorio.RepositorioEventos;
 import uy.plan.eventos.servicios.ServicioConsultaDeEventos;
 
-/** El listado de eventos de un departamento (CU-01), público y solo con los eventos que se muestran al público. */
+/**
+ * El listado de eventos de un departamento (CU-01) y la ficha de un evento (CU-03): públicos y solo con los eventos
+ * que se muestran al público.
+ */
 @WebMvcTest(ControladorEventos.class)
 @Import({ ConfiguracionSeguridad.class, ServicioTokens.class, ServicioConsultaDeEventos.class,
 		GlobalExceptionHandler.class, ControladorEventosTest.RelojFijo.class })
@@ -117,6 +121,35 @@ class ControladorEventosTest {
 		mvc.perform(get("/api/eventos"))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.mensaje").exists());
+	}
+
+	@Test
+	void cualquieraVeLaFichaDeUnEventoConSusImagenesYEnlaces() throws Exception {
+		Evento jazz = evento(1L, "Noche de jazz", AHORA.plusDays(2), new BigDecimal("300"));
+		jazz.ponerPortada("/archivos/portada.jpg");
+		jazz.agregarImagenDeGaleria("/archivos/galeria.jpg");
+		jazz.agregarEnlace("https://entradas.ejemplo.com", "Comprar entradas");
+		when(eventos.findById(1L)).thenReturn(Optional.of(jazz));
+
+		mvc.perform(get("/api/eventos/1"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.titulo").value("Noche de jazz"))
+			.andExpect(jsonPath("$.departamento").value("Montevideo"))
+			.andExpect(jsonPath("$.organizador").value("Ana Eventos"))
+			.andExpect(jsonPath("$.portada").value("/archivos/portada.jpg"))
+			.andExpect(jsonPath("$.galeria[0]").value("/archivos/galeria.jpg"))
+			.andExpect(jsonPath("$.enlaces[0].descripcion").value("Comprar entradas"))
+			.andExpect(jsonPath("$.latitud").exists());
+	}
+
+	@Test
+	void laFichaDeUnEventoQueNoSeMuestraAlPublicoNoEstaDisponible() throws Exception {
+		Evento oculto = evento(2L, "Evento oculto", AHORA.plusDays(2), null);
+		ReflectionTestUtils.setField(oculto, "estado", EstadoEvento.OCULTO);
+		when(eventos.findById(2L)).thenReturn(Optional.of(oculto));
+
+		mvc.perform(get("/api/eventos/2")).andExpect(status().isNotFound());
+		mvc.perform(get("/api/eventos/99")).andExpect(status().isNotFound());
 	}
 
 	// Los eventos se crean "antes" de AHORA, para que su fecha de inicio sea futura
