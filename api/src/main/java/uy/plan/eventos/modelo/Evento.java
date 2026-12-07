@@ -206,6 +206,17 @@ public class Evento {
 		return !fechaInicio.toLocalDate().isBefore(ahora.toLocalDate());
 	}
 
+	/**
+	 * Estado del evento para su organizador (RF-62). Un evento activo que ya terminó se informa como finalizado,
+	 * aunque todavía no haya pasado por la tarea que lo finaliza en la base (CU-35).
+	 */
+	public EstadoEvento estadoActual(LocalDateTime ahora) {
+		if (estado == EstadoEvento.ACTIVO && !estaVigente(ahora)) {
+			return EstadoEvento.FINALIZADO;
+		}
+		return estado;
+	}
+
 	// Lo que se muestra al público en el listado: activo y todavía vigente
 	public boolean seMuestraEnElListado(LocalDateTime ahora) {
 		return esVisibleAlPublico() && estaVigente(ahora);

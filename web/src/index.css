@@ -227,7 +227,7 @@ h2 {
 
 /* Pantallas anchas del organizador */
 main.ancho {
-  max-width: 960px;
+  max-width: 1120px;
 }
 
 /* Formulario de publicación: datos a la izquierda y mapa a la derecha (en celular, uno debajo del otro) */
@@ -262,16 +262,19 @@ main.ancho {
 }
 
 @media (min-width: 768px) {
-  .formulario form.dos-columnas {
+  .fila {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Las dos columnas solo entran junto a la barra lateral del panel en pantallas anchas */
+@media (min-width: 1150px) {
+  .formulario form.dos-columnas {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
 
   .pie-de-formulario {
     grid-column: 1 / -1;
-  }
-
-  .fila {
-    grid-template-columns: 1fr 1fr;
   }
 }
 
@@ -556,4 +559,95 @@ fieldset.campo legend,
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Panel del organizador (mockup del panel): barra lateral y contenido */
+.panel-organizador {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.barra-lateral {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.barra-lateral > span {
+  width: 100%;
+  font-size: 0.9rem;
+}
+
+.barra-lateral a {
+  padding: 6px 12px;
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.barra-lateral a.actual {
+  background: var(--principal);
+  color: var(--sobre-principal);
+}
+
+@media (min-width: 768px) {
+  .panel-organizador {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+
+  .barra-lateral {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.encabezado-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pestanas {
+  display: flex;
+  overflow-x: auto;
+  margin: 16px 0;
+  border-bottom: 1px solid var(--borde);
+}
+
+.pestana {
+  flex: 1;
+  padding: 10px 12px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: none;
+  font: inherit;
+  color: var(--texto-suave);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pestana.actual {
+  border-bottom-color: var(--texto);
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.tabla-eventos {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tabla-eventos th,
+.tabla-eventos td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--borde);
+  text-align: left;
+}
+
+.tabla-eventos th {
+  background: var(--fondo-suave);
+  font-weight: 600;
 }
