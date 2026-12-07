@@ -58,6 +58,7 @@ public class ConfiguracionSeguridad {
 				.requestMatchers("/api/salud", "/api/docs/**", "/error").permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/cuentas", "/api/cuentas/sesion").permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/categorias", "/api/departamentos", "/archivos/**").permitAll()
+				.requestMatchers(HttpMethod.GET, "/api/eventos", "/api/eventos/**").permitAll()
 				.requestMatchers("/api/organizador/**").hasRole("ORGANIZADOR")
 				.requestMatchers("/api/admin/**").hasRole("ADMINISTRADOR")
 				.anyRequest().authenticated())

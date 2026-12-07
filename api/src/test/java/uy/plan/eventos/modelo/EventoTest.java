@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import uy.plan.comun.excepciones.DatoInvalidoException;
 import uy.plan.cuentas.modelo.PerfilOrganizador;
@@ -93,6 +94,33 @@ class EventoTest {
 			.isInstanceOfSatisfying(DatoInvalidoException.class, e -> assertThat(e.getCampos()).containsKey("galeria"));
 		assertThatThrownBy(() -> evento.ponerPortada("/archivos/otra.jpg"))
 			.isInstanceOfSatisfying(DatoInvalidoException.class, e -> assertThat(e.getCampos()).containsKey("portada"));
+	}
+
+	@Test
+	void conFechaDeFinEstaVigenteHastaQueTermina() {
+		Evento evento = evento(AHORA.plusHours(1), AHORA.plusHours(3), null);
+
+		assertThat(evento.estaVigente(AHORA.plusHours(2))).isTrue();
+		assertThat(evento.estaVigente(AHORA.plusHours(3))).isTrue();
+		assertThat(evento.estaVigente(AHORA.plusHours(4))).isFalse();
+	}
+
+	@Test
+	void sinFechaDeFinEstaVigenteTodoElDiaEnQueEmpieza() {
+		Evento evento = evento(AHORA.plusHours(1), null, null);
+
+		assertThat(evento.estaVigente(AHORA.plusHours(12))).isTrue();
+		assertThat(evento.estaVigente(AHORA.plusDays(1))).isFalse();
+	}
+
+	@Test
+	void unEventoOcultoNoSeMuestraEnElListadoAunqueEsteVigente() {
+		Evento evento = evento(AHORA.plusDays(1), null, null);
+		assertThat(evento.seMuestraEnElListado(AHORA)).isTrue();
+
+		ReflectionTestUtils.setField(evento, "estado", EstadoEvento.OCULTO);
+
+		assertThat(evento.seMuestraEnElListado(AHORA)).isFalse();
 	}
 
 	@Test

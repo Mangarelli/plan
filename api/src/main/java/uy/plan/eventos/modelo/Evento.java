@@ -195,6 +195,22 @@ public class Evento {
 		return estado.esVisibleAlPublico();
 	}
 
+	/**
+	 * Un evento está vigente hasta que termina (RF-14). Si no tiene fecha de fin, se considera vigente durante todo
+	 * el día en que empieza.
+	 */
+	public boolean estaVigente(LocalDateTime ahora) {
+		if (fechaFin != null) {
+			return !fechaFin.isBefore(ahora);
+		}
+		return !fechaInicio.toLocalDate().isBefore(ahora.toLocalDate());
+	}
+
+	// Lo que se muestra al público en el listado: activo y todavía vigente
+	public boolean seMuestraEnElListado(LocalDateTime ahora) {
+		return esVisibleAlPublico() && estaVigente(ahora);
+	}
+
 	private static boolean fueraDeUruguay(BigDecimal latitud, BigDecimal longitud) {
 		return latitud.compareTo(LATITUD_SUR) < 0 || latitud.compareTo(LATITUD_NORTE) > 0
 			|| longitud.compareTo(LONGITUD_OESTE) < 0 || longitud.compareTo(LONGITUD_ESTE) > 0;

@@ -7,8 +7,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import uy.plan.comun.dto.ErrorDto;
@@ -42,9 +44,10 @@ public class GlobalExceptionHandler {
 		return ResponseEntity.badRequest().body(new ErrorDto("Cada imagen puede pesar hasta 10 MB", Map.of()));
 	}
 
-	// El cuerpo de la solicitud no es un JSON válido
-	@ExceptionHandler(HttpMessageNotReadableException.class)
-	public ResponseEntity<ErrorDto> formatoInvalido(HttpMessageNotReadableException error) {
+	// El cuerpo de la solicitud no es un JSON válido, o falta un dato de la dirección o tiene otro tipo
+	@ExceptionHandler({ HttpMessageNotReadableException.class, MissingServletRequestParameterException.class,
+			MethodArgumentTypeMismatchException.class })
+	public ResponseEntity<ErrorDto> formatoInvalido(Exception error) {
 		return ResponseEntity.badRequest().body(new ErrorDto("La solicitud no tiene el formato esperado", Map.of()));
 	}
 }

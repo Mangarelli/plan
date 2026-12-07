@@ -34,7 +34,7 @@ class ControladorSaludTest {
 
 	@Test
 	void elRestoDeLaApiRequiereAutenticacion() throws Exception {
-		mvc.perform(get("/api/eventos"))
+		mvc.perform(get("/api/cuentas/yo"))
 			.andExpect(status().isUnauthorized());
 	}
 }

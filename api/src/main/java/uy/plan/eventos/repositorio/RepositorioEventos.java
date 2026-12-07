@@ -1,5 +1,6 @@
 package uy.plan.eventos.repositorio;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -9,6 +10,19 @@ import org.springframework.data.repository.query.Param;
 import uy.plan.eventos.modelo.Evento;
 
 public interface RepositorioEventos extends JpaRepository<Evento, Long> {
+
+	/**
+	 * Eventos de un departamento que todavía no terminaron, ordenados por la cercanía de la fecha (RF-14, RF-16).
+	 * Se excluyen en la base los que ya pasaron, para no traer el historial completo; la regla de qué se muestra al
+	 * público la aplica después el propio evento.
+	 */
+	@Query("""
+		select e from Evento e
+		where e.departamento.id = :departamentoId
+		  and (e.fechaFin >= :ahora or (e.fechaFin is null and e.fechaInicio >= :inicioDelDia))
+		order by e.fechaInicio""")
+	List<Evento> noTerminadosDelDepartamento(@Param("departamentoId") Long departamentoId,
+			@Param("ahora") LocalDateTime ahora, @Param("inicioDelDia") LocalDateTime inicioDelDia);
 
 	// Las imágenes de todos los eventos de un usuario, para borrar los archivos al eliminar su cuenta
 	@Query("select i.url from Evento e join e.imagenes i where e.organizador.usuario.id = :usuarioId")

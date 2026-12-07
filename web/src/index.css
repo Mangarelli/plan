@@ -415,3 +415,74 @@ fieldset.campo legend,
 .foto-del-perfil .boton {
   width: auto;
 }
+
+/* Inicio: selector de departamento y listado de eventos (CU-01) */
+.selector-departamento {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  color: var(--texto-suave);
+}
+
+.selector-departamento select {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.inicio h1 {
+  margin-top: 24px;
+}
+
+.lista-eventos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarjeta-evento {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.tarjeta-evento img,
+.tarjeta-evento .sin-imagen {
+  width: 96px;
+  height: 96px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--fondo-suave);
+}
+
+.tarjeta-evento h2 {
+  margin: 4px 0;
+  font-size: 1.05rem;
+}
+
+.tarjeta-evento p {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.etiqueta-categoria {
+  display: inline-block;
+  padding: 0 8px;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
