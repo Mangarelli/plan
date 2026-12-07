@@ -5,6 +5,7 @@ import Inicio from './paginas/Inicio.jsx'
 import EliminarCuenta from './paginas/EliminarCuenta.jsx'
 import FichaDeEvento from './paginas/FichaDeEvento.jsx'
 import MiCuenta from './paginas/MiCuenta.jsx'
+import MisEventos from './paginas/MisEventos.jsx'
 import Normas from './paginas/Normas.jsx'
 import PerfilOrganizador from './paginas/PerfilOrganizador.jsx'
 import PublicarEvento from './paginas/PublicarEvento.jsx'
@@ -48,6 +49,8 @@ function Pantalla() {
       return <MiCuenta />
     case '/mi-cuenta/organizador':
       return <PerfilOrganizador />
+    case '/organizador/eventos':
+      return <MisEventos />
     case '/organizador/publicar':
       return <PublicarEvento />
     case '/mi-cuenta/eliminar':

@@ -3,6 +3,7 @@ import { pedir } from '../api.js'
 import Campo from '../componentes/Campo.jsx'
 import Enlace from '../componentes/Enlace.jsx'
 import ImagenesDelEvento from '../componentes/ImagenesDelEvento.jsx'
+import PanelDelOrganizador from '../componentes/PanelDelOrganizador.jsx'
 import RequiereSesion from '../componentes/RequiereSesion.jsx'
 import SelectorDeUbicacion from '../componentes/mapa/SelectorDeUbicacion.jsx'
 import { useSesion } from '../sesion.js'
@@ -19,7 +20,13 @@ export default function PublicarEvento() {
 
 function SoloOrganizadores() {
   const { usuario } = useSesion()
-  if (usuario.roles.includes('ORGANIZADOR')) return <FormularioDeEvento />
+  if (usuario.roles.includes('ORGANIZADOR')) {
+    return (
+      <PanelDelOrganizador activo="publicar">
+        <FormularioDeEvento />
+      </PanelDelOrganizador>
+    )
+  }
   return (
     <section className="aviso">
       <h1>Activá tu perfil de organizador</h1>
@@ -279,7 +286,7 @@ function FormularioDeEvento() {
             </p>
           )}
           <div className="acciones">
-            <Enlace a="/mi-cuenta" className="boton secundario">
+            <Enlace a="/organizador/eventos" className="boton secundario">
               Cancelar
             </Enlace>
             <button type="submit" className="boton" disabled={enviando}>
@@ -302,8 +309,8 @@ function EventoPublicado({ evento, alPublicarOtro }) {
         <strong>{evento.titulo}</strong> ya está activo en {evento.departamento}, el {fecha}.
       </p>
       <div className="acciones">
-        <Enlace a="/mi-cuenta" className="boton secundario">
-          Volver a mi cuenta
+        <Enlace a="/organizador/eventos" className="boton secundario">
+          Ver mis eventos
         </Enlace>
         <button type="button" className="boton" onClick={alPublicarOtro}>
           Publicar otro evento

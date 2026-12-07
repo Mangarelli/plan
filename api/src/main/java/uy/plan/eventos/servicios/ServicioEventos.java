@@ -19,6 +19,7 @@ import uy.plan.comun.imagenes.OptimizadorDeImagenes;
 import uy.plan.cuentas.modelo.Usuario;
 import uy.plan.cuentas.repositorio.RepositorioUsuarios;
 import uy.plan.eventos.dto.EnlaceDto;
+import uy.plan.eventos.dto.EventoDelOrganizadorDto;
 import uy.plan.eventos.dto.EventoDto;
 import uy.plan.eventos.dto.PublicacionEventoDto;
 import uy.plan.eventos.modelo.Categoria;
@@ -29,7 +30,7 @@ import uy.plan.eventos.repositorio.RepositorioDepartamentos;
 import uy.plan.eventos.repositorio.RepositorioEventos;
 
 /**
- * Publicación de eventos (CU-19). Las reglas del evento las valida el propio evento; este servicio busca los datos
+ * Publicación de eventos (CU-19) y consulta de los eventos propios (CU-20). Las reglas del evento las valida el propio evento; este servicio busca los datos
  * relacionados, prepara las imágenes y guarda el resultado.
  * <p>
  * Pendiente para casos de uso posteriores: el aviso a los seguidores del organizador (RF-42) y la opción de
@@ -113,6 +114,17 @@ public class ServicioEventos {
 
 		// 7. Guardar el evento: queda activo de inmediato, sin aprobación previa (RF-60)
 		return new EventoDto(eventos.save(evento));
+	}
+
+	// CU-20: todos los eventos del organizador, con su estado actual; la aplicación web los agrupa por estado (RF-62)
+	@Transactional(readOnly = true)
+	public List<EventoDelOrganizadorDto> misEventos(Long usuarioId) {
+		LocalDateTime ahora = LocalDateTime.now(reloj);
+		List<EventoDelOrganizadorDto> resultado = new ArrayList<>();
+		for (Evento evento : eventos.findByOrganizadorUsuarioIdOrderByFechaInicioDesc(usuarioId)) {
+			resultado.add(new EventoDelOrganizadorDto(evento, ahora));
+		}
+		return resultado;
 	}
 
 	private byte[] optimizar(MultipartFile archivo, String campo) {

@@ -13,9 +13,11 @@ import static uy.plan.comun.imagenes.ImagenesDePrueba.imagen;
 import static uy.plan.cuentas.UsuariosDePrueba.organizador;
 import static uy.plan.cuentas.UsuariosDePrueba.usuario;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
@@ -41,11 +43,13 @@ import uy.plan.comun.almacenamiento.AlmacenamientoDeArchivos;
 import uy.plan.comun.excepciones.GlobalExceptionHandler;
 import uy.plan.comun.imagenes.OptimizadorDeImagenes;
 import uy.plan.comun.seguridad.ConfiguracionSeguridad;
+import uy.plan.cuentas.modelo.PerfilOrganizador;
 import uy.plan.cuentas.modelo.Usuario;
 import uy.plan.cuentas.repositorio.RepositorioUsuarios;
 import uy.plan.cuentas.servicios.ServicioTokens;
 import uy.plan.eventos.modelo.Categoria;
 import uy.plan.eventos.modelo.Departamento;
+import uy.plan.eventos.modelo.Evento;
 import uy.plan.eventos.repositorio.RepositorioCategorias;
 import uy.plan.eventos.repositorio.RepositorioDepartamentos;
 import uy.plan.eventos.repositorio.RepositorioEventos;
@@ -184,6 +188,32 @@ class ControladorEventosOrganizadorTest {
 		when(usuarios.findById(2L)).thenReturn(Optional.of(luis));
 
 		publicar(tokens.emitir(luis), evento(1, "2026-12-20T21:00:00", "null"))
+			.andExpect(status().isForbidden());
+	}
+
+	@Test
+	void elOrganizadorVeSusEventosConSuEstadoActual() throws Exception {
+		PerfilOrganizador perfil = usuarios.findById(1L).orElseThrow().getPerfilOrganizador();
+		LocalDateTime ahora = LocalDateTime.of(2026, 12, 1, 10, 0);
+		Evento proximo = new Evento(perfil, new Categoria(1L, "Música"), new Departamento(10L, "Montevideo"), "Jazz",
+			null, ahora.plusDays(5), null, null, null, new BigDecimal("-34.9"), new BigDecimal("-56.16"), ahora.minusDays(30));
+		Evento pasado = new Evento(perfil, new Categoria(1L, "Música"), new Departamento(10L, "Montevideo"), "Feria",
+			null, ahora.minusDays(10), null, null, null, new BigDecimal("-34.9"), new BigDecimal("-56.16"), ahora.minusDays(30));
+		when(eventos.findByOrganizadorUsuarioIdOrderByFechaInicioDesc(1L)).thenReturn(List.of(proximo, pasado));
+
+		mvc.perform(get(PUBLICAR).header("Authorization", "Bearer " + tokenDeOrganizador))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$[0].titulo").value("Jazz"))
+			.andExpect(jsonPath("$[0].estado").value("ACTIVO"))
+			.andExpect(jsonPath("$[1].estado").value("FINALIZADO"));
+	}
+
+	@Test
+	void unUsuarioSinPerfilDeOrganizadorNoVeElPanel() throws Exception {
+		Usuario luis = usuario(2, "luis@ejemplo.com", "hash");
+		when(usuarios.findById(2L)).thenReturn(Optional.of(luis));
+
+		mvc.perform(get(PUBLICAR).header("Authorization", "Bearer " + tokens.emitir(luis)))
 			.andExpect(status().isForbidden());
 	}
 

@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.validation.Valid;
+import uy.plan.eventos.dto.EventoDelOrganizadorDto;
 import uy.plan.eventos.dto.EventoDto;
 import uy.plan.eventos.dto.PublicacionEventoDto;
 import uy.plan.eventos.servicios.ServicioEventos;
@@ -26,6 +28,12 @@ public class ControladorEventosOrganizador {
 
 	public ControladorEventosOrganizador(ServicioEventos servicioEventos) {
 		this.servicioEventos = servicioEventos;
+	}
+
+	// CU-20 Consultar mis eventos
+	@GetMapping
+	public List<EventoDelOrganizadorDto> misEventos(Authentication autenticacion) {
+		return servicioEventos.misEventos(Long.valueOf(autenticacion.getName()));
 	}
 
 	// CU-19 Publicar un evento: los datos llegan como JSON en la parte "datos" y las imágenes como archivos

@@ -124,6 +124,17 @@ class EventoTest {
 	}
 
 	@Test
+	void paraSuOrganizadorUnEventoActivoQueYaTerminoFiguraComoFinalizado() {
+		Evento evento = evento(AHORA.plusHours(1), AHORA.plusHours(3), null);
+
+		assertThat(evento.estadoActual(AHORA)).isEqualTo(EstadoEvento.ACTIVO);
+		assertThat(evento.estadoActual(AHORA.plusDays(1))).isEqualTo(EstadoEvento.FINALIZADO);
+
+		ReflectionTestUtils.setField(evento, "estado", EstadoEvento.INACTIVO);
+		assertThat(evento.estadoActual(AHORA.plusDays(1))).isEqualTo(EstadoEvento.INACTIVO);
+	}
+
+	@Test
 	void soloLosEventosActivosSeMuestranAlPublico() {
 		assertThat(EstadoEvento.ACTIVO.esVisibleAlPublico()).isTrue();
 		assertThat(EstadoEvento.INACTIVO.esVisibleAlPublico()).isFalse();
