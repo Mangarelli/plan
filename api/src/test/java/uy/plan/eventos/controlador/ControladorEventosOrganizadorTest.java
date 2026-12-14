@@ -34,6 +34,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -62,7 +63,7 @@ import uy.plan.eventos.servicios.ServicioEventos;
 		GlobalExceptionHandler.class, OptimizadorDeImagenes.class, ControladorEventosOrganizadorTest.RelojFijo.class })
 class ControladorEventosOrganizadorTest {
 
-	// Las pruebas corren como si fuera el 1 de diciembre de 2026 a las 10:00 en Uruguay
+	// Las reglas de los eventos se prueban como si fuera el 1 de diciembre de 2026 a las 10:00 en Uruguay
 	@TestConfiguration
 	static class RelojFijo {
 		@Bean
@@ -77,8 +78,11 @@ class ControladorEventosOrganizadorTest {
 	@Autowired
 	MockMvc mvc;
 
+	// Los tokens se emiten con la hora real, porque su vencimiento se controla con la hora real
+	private ServicioTokens tokens;
+
 	@Autowired
-	ServicioTokens tokens;
+	JwtEncoder codificador;
 
 	@MockitoBean
 	RepositorioUsuarios usuarios;
@@ -99,6 +103,7 @@ class ControladorEventosOrganizadorTest {
 
 	@BeforeEach
 	void prepararDatos() {
+		tokens = new ServicioTokens(codificador, Clock.systemUTC());
 		Usuario ana = organizador(usuario(1, "ana@ejemplo.com", "hash"));
 		when(usuarios.findById(1L)).thenReturn(Optional.of(ana));
 		tokenDeOrganizador = tokens.emitir(ana);
