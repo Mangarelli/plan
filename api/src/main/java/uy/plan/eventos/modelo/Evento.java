@@ -22,15 +22,16 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import uy.plan.comun.excepciones.AplicacionException;
 import uy.plan.comun.excepciones.DatoInvalidoException;
 import uy.plan.cuentas.modelo.PerfilOrganizador;
 
 /**
  * Evento o actividad publicada por un organizador.
  * <p>
- * Experto: el evento valida sus propias reglas al crearse: las fechas (RF-54), el precio y que la ubicación esté
- * dentro de Uruguay. También controla sus imágenes: una portada y hasta cuatro en la galería (RN2). Se publica
- * activo, sin aprobación previa (RF-60). Las fechas están en hora de Uruguay.
+ * Experto: el evento valida sus propias reglas al crearse y al editarse: las fechas (RF-54), el precio y que la
+ * ubicación esté dentro de Uruguay. También controla sus imágenes: una portada y hasta cuatro en la galería (RN2). Se
+ * publica activo, sin aprobación previa (RF-60). Las fechas están en hora de Uruguay.
  */
 @Entity
 @Table(name = "evento")
@@ -112,10 +113,59 @@ public class Evento {
 	public Evento(PerfilOrganizador organizador, Categoria categoria, Departamento departamento, String titulo,
 			String descripcion, LocalDateTime fechaInicio, LocalDateTime fechaFin, BigDecimal precio, String direccion,
 			BigDecimal latitud, BigDecimal longitud, LocalDateTime ahora) {
-		// 1. Fechas (RF-54): el inicio no puede haber pasado y el fin no puede ser anterior al inicio
+		// 1. Un evento nuevo no puede haber empezado (RF-54)
+		validarInicio(fechaInicio, ahora);
+
+		// 2. Validar y guardar el resto de los datos
+		this.organizador = organizador;
+		cambiarDatos(categoria, departamento, titulo, descripcion, fechaInicio, fechaFin, precio, direccion, latitud, longitud);
+	}
+
+	/**
+	 * Cambia los datos del evento (CU-21, RF-63). Los enlaces y las imágenes se cambian aparte. Un evento que ya
+	 * empezó se puede editar mientras siga vigente: la fecha de inicio solo se controla si se la cambia.
+	 */
+	public void editar(Categoria categoria, Departamento departamento, String titulo, String descripcion,
+			LocalDateTime fechaInicio, LocalDateTime fechaFin, BigDecimal precio, String direccion, BigDecimal latitud,
+			BigDecimal longitud, LocalDateTime ahora) {
+		// 1. El estado decide si se puede editar
+		validarQueSePuedeEditar(ahora);
+
+		// 2. Si se cambia el inicio, la fecha nueva no puede haber pasado (RF-54)
+		if (!fechaInicio.equals(this.fechaInicio)) {
+			validarInicio(fechaInicio, ahora);
+		}
+
+		// 3. Validar y guardar el resto de los datos
+		cambiarDatos(categoria, departamento, titulo, descripcion, fechaInicio, fechaFin, precio, direccion, latitud, longitud);
+
+		// 4. Con las fechas nuevas el evento tiene que seguir vigente, para no darlo por terminado al editarlo
+		if (!estaVigente(ahora)) {
+			throw new DatoInvalidoException("fechaFin", "Con estas fechas el evento ya habría terminado");
+		}
+	}
+
+	public void validarQueSePuedeEditar(LocalDateTime ahora) {
+		if (!sePuedeEditar(ahora)) {
+			throw new AplicacionException("Solo se pueden editar los eventos activos o inactivos que no hayan terminado");
+		}
+	}
+
+	public boolean sePuedeEditar(LocalDateTime ahora) {
+		return estadoActual(ahora).sePuedeEditar();
+	}
+
+	private static void validarInicio(LocalDateTime fechaInicio, LocalDateTime ahora) {
 		if (fechaInicio.isBefore(ahora)) {
 			throw new DatoInvalidoException("fechaInicio", "La fecha de inicio ya pasó");
 		}
+	}
+
+	// Reglas que se cumplen siempre, tanto al publicar el evento como al editarlo
+	private void cambiarDatos(Categoria categoria, Departamento departamento, String titulo, String descripcion,
+			LocalDateTime fechaInicio, LocalDateTime fechaFin, BigDecimal precio, String direccion, BigDecimal latitud,
+			BigDecimal longitud) {
+		// 1. Fechas (RF-54): el fin no puede ser anterior al inicio
 		if (fechaFin != null && fechaFin.isBefore(fechaInicio)) {
 			throw new DatoInvalidoException("fechaFin", "La fecha de fin no puede ser anterior a la de inicio");
 		}
@@ -131,7 +181,7 @@ public class Evento {
 			throw new DatoInvalidoException("ubicacion", "Marcá en el mapa un lugar dentro de Uruguay");
 		}
 
-		this.organizador = organizador;
+		// 4. Guardar los datos
 		this.categoria = categoria;
 		this.departamento = departamento;
 		this.titulo = titulo.strip();
@@ -147,6 +197,10 @@ public class Evento {
 
 	public void agregarEnlace(String url, String descripcion) {
 		enlaces.add(new EnlaceExterno(this, url, descripcion));
+	}
+
+	public void quitarEnlaces() {
+		enlaces.clear();
 	}
 
 	// Se llama antes de guardar los archivos, para no guardar imágenes de un evento que no se va a publicar
@@ -168,6 +222,23 @@ public class Evento {
 		imagenes.add(new Imagen(this, url, false));
 	}
 
+	/**
+	 * Quita las imágenes que no están entre las conservadas y devuelve las direcciones de las que quitó, para que se
+	 * borren sus archivos.
+	 */
+	public List<String> quitarImagenesSalvo(List<String> conservadas) {
+		List<Imagen> quitadas = new ArrayList<>();
+		List<String> urls = new ArrayList<>();
+		for (Imagen imagen : imagenes) {
+			if (!conservadas.contains(imagen.getUrl())) {
+				quitadas.add(imagen);
+				urls.add(imagen.getUrl());
+			}
+		}
+		imagenes.removeAll(quitadas);
+		return urls;
+	}
+
 	public String getPortada() {
 		for (Imagen imagen : imagenes) {
 			if (imagen.esPortada()) {
@@ -185,6 +256,10 @@ public class Evento {
 			}
 		}
 		return galeria;
+	}
+
+	public boolean esDelUsuario(Long usuarioId) {
+		return organizador.getUsuario().getId().equals(usuarioId);
 	}
 
 	public boolean esGratuito() {

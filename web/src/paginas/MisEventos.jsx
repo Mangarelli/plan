@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react'
 import { pedir } from '../api.js'
 import Enlace from '../componentes/Enlace.jsx'
-import PanelDelOrganizador from '../componentes/PanelDelOrganizador.jsx'
-import RequiereSesion from '../componentes/RequiereSesion.jsx'
+import SoloOrganizadores from '../componentes/SoloOrganizadores.jsx'
 import { fechaYHora } from '../formatos.js'
-import { useSesion } from '../sesion.js'
 
 // Pestañas en el orden del mockup; cada estado viene del servidor, que lo decide el propio evento (RF-62)
 const ESTADOS = [
@@ -15,32 +13,12 @@ const ESTADOS = [
 ]
 
 // CU-20 Consultar mis eventos: los eventos del organizador agrupados por estado.
-// Las métricas del mockup son de CU-27 y las acciones (editar, inactivar, eliminar, destacar) llegan con sus casos de uso.
+// Las métricas del mockup son de CU-27 y las demás acciones (inactivar, eliminar, destacar) llegan con sus casos de uso.
 export default function MisEventos() {
   return (
-    <RequiereSesion motivo="Para ver tus eventos tenés que iniciar sesión.">
-      <SoloOrganizadores />
-    </RequiereSesion>
-  )
-}
-
-function SoloOrganizadores() {
-  const { usuario } = useSesion()
-  if (!usuario.roles.includes('ORGANIZADOR')) {
-    return (
-      <section className="aviso">
-        <h1>Activá tu perfil de organizador</h1>
-        <p>Para publicar y gestionar eventos primero tenés que activar tu perfil de organizador.</p>
-        <Enlace a="/mi-cuenta/organizador" className="boton">
-          Activar perfil de organizador
-        </Enlace>
-      </section>
-    )
-  }
-  return (
-    <PanelDelOrganizador activo="eventos">
+    <SoloOrganizadores motivo="Para ver tus eventos tenés que iniciar sesión." activo="eventos">
       <ListaDeMisEventos />
-    </PanelDelOrganizador>
+    </SoloOrganizadores>
   )
 }
 
@@ -94,6 +72,7 @@ function ListaDeMisEventos() {
               <th>Evento</th>
               <th>Fecha</th>
               <th>Estado</th>
+              <th>Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -105,6 +84,7 @@ function ListaDeMisEventos() {
                 </td>
                 <td>{fechaYHora(evento.fechaInicio)}</td>
                 <td>{ESTADOS.find((e) => e.clave === evento.estado)?.fila}</td>
+                <td>{evento.editable && <Enlace a={`/organizador/eventos/${evento.id}/editar`}>Editar</Enlace>}</td>
               </tr>
             ))}
           </tbody>

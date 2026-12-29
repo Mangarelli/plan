@@ -1,5 +1,6 @@
 package uy.plan.eventos.controlador;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
@@ -32,10 +33,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
@@ -50,6 +53,7 @@ import uy.plan.cuentas.repositorio.RepositorioUsuarios;
 import uy.plan.cuentas.servicios.ServicioTokens;
 import uy.plan.eventos.modelo.Categoria;
 import uy.plan.eventos.modelo.Departamento;
+import uy.plan.eventos.modelo.EstadoEvento;
 import uy.plan.eventos.modelo.Evento;
 import uy.plan.eventos.repositorio.RepositorioCategorias;
 import uy.plan.eventos.repositorio.RepositorioDepartamentos;
@@ -57,7 +61,7 @@ import uy.plan.eventos.repositorio.RepositorioEventos;
 import uy.plan.eventos.servicios.ServicioCatalogos;
 import uy.plan.eventos.servicios.ServicioEventos;
 
-/** Recorre por HTTP la publicación de un evento con sus imágenes (CU-19) y las listas del formulario. */
+/** Recorre por HTTP la publicación (CU-19) y la edición (CU-21) de un evento con sus imágenes y las listas del formulario. */
 @WebMvcTest({ ControladorEventosOrganizador.class, ControladorCatalogos.class })
 @Import({ ConfiguracionSeguridad.class, ServicioTokens.class, ServicioEventos.class, ServicioCatalogos.class,
 		GlobalExceptionHandler.class, OptimizadorDeImagenes.class, ControladorEventosOrganizadorTest.RelojFijo.class })
@@ -210,7 +214,84 @@ class ControladorEventosOrganizadorTest {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$[0].titulo").value("Jazz"))
 			.andExpect(jsonPath("$[0].estado").value("ACTIVO"))
-			.andExpect(jsonPath("$[1].estado").value("FINALIZADO"));
+			.andExpect(jsonPath("$[0].editable").value(true))
+			.andExpect(jsonPath("$[1].estado").value("FINALIZADO"))
+			.andExpect(jsonPath("$[1].editable").value(false));
+	}
+
+	@Test
+	void elOrganizadorPideLosDatosDeSuEventoParaEditarlo() throws Exception {
+		guardado(1L);
+
+		mvc.perform(get(PUBLICAR + "/5").header("Authorization", "Bearer " + tokenDeOrganizador))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.titulo").value("Jazz"))
+			.andExpect(jsonPath("$.categoriaId").value(1))
+			.andExpect(jsonPath("$.departamentoId").value(10))
+			.andExpect(jsonPath("$.portada").value("/archivos/portada.jpg"));
+	}
+
+	@Test
+	void alEditarSeCambianLosDatosLosEnlacesYLasImagenes() throws Exception {
+		Evento evento = guardado(1L);
+		evento.agregarEnlace("https://viejo.ejemplo.com", null);
+
+		editar(tokenDeOrganizador, evento(1, "2026-12-22T21:00:00", "null"), "[\"/archivos/galeria.jpg\"]",
+				archivo("portada", imagen(800, 600, "jpg")))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.titulo").value("Noche de jazz"))
+			.andExpect(jsonPath("$.fechaInicio").value("2026-12-22T21:00:00"))
+			.andExpect(jsonPath("$.enlaces.length()").value(1))
+			.andExpect(jsonPath("$.enlaces[0].url").value("https://entradas.ejemplo.com"))
+			.andExpect(jsonPath("$.portada").value("/archivos/imagen-1.jpg"))
+			.andExpect(jsonPath("$.galeria[0]").value("/archivos/galeria.jpg"));
+		verify(almacenamiento).eliminarAlConfirmar("/archivos/portada.jpg");
+		verify(almacenamiento, never()).eliminarAlConfirmar("/archivos/galeria.jpg");
+	}
+
+	@Test
+	void lasImagenesConservadasCuentanParaElMaximoDeLaGaleria() throws Exception {
+		guardado(1L);
+		MockMultipartFile[] nuevas = new MockMultipartFile[4];
+		for (int i = 0; i < nuevas.length; i++) {
+			nuevas[i] = archivo("galeria", imagen(100, 100, "jpg"));
+		}
+
+		editar(tokenDeOrganizador, evento(1, "2026-12-22T21:00:00", "null"), "[\"/archivos/galeria.jpg\"]", nuevas)
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.campos.galeria").exists());
+		verify(almacenamiento, never()).guardar(any(), anyString());
+	}
+
+	@Test
+	void unEventoDeOtroOrganizadorNoSePuedeVerNiEditar() throws Exception {
+		Evento ajeno = guardado(3L);
+
+		mvc.perform(get(PUBLICAR + "/5").header("Authorization", "Bearer " + tokenDeOrganizador))
+			.andExpect(status().isNotFound());
+		editar(tokenDeOrganizador, evento(1, "2026-12-22T21:00:00", "null"), "[]")
+			.andExpect(status().isNotFound());
+		assertThat(ajeno.getTitulo()).isEqualTo("Jazz");
+	}
+
+	@Test
+	void unEventoFinalizadoNoSePuedeEditar() throws Exception {
+		ReflectionTestUtils.setField(guardado(1L), "estado", EstadoEvento.FINALIZADO);
+
+		mvc.perform(get(PUBLICAR + "/5").header("Authorization", "Bearer " + tokenDeOrganizador))
+			.andExpect(status().isBadRequest());
+		editar(tokenDeOrganizador, evento(1, "2026-12-22T21:00:00", "null"), "[]")
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.mensaje").value("Solo se pueden editar los eventos activos o inactivos que no hayan terminado"));
+	}
+
+	@Test
+	void sinIndicarLasImagenesConservadasNoSeEdita() throws Exception {
+		Evento evento = guardado(1L);
+
+		enviar(multipart(HttpMethod.PUT, PUBLICAR + "/5"), tokenDeOrganizador, evento(1, "2026-12-22T21:00:00", "null"))
+			.andExpect(status().isBadRequest());
+		assertThat(evento.getPortada()).isEqualTo("/archivos/portada.jpg");
 	}
 
 	@Test
@@ -235,12 +316,36 @@ class ControladorEventosOrganizadorTest {
 
 	// Como lo envía la aplicación web: los datos en JSON en la parte "datos" y las imágenes como archivos
 	private ResultActions publicar(String token, String datos, MockMultipartFile... imagenes) throws Exception {
-		MockMultipartHttpServletRequestBuilder solicitud = multipart(PUBLICAR);
+		return enviar(multipart(PUBLICAR), token, datos, imagenes);
+	}
+
+	// Al editar se agrega la parte "conservadas", con las imágenes que quedan
+	private ResultActions editar(String token, String datos, String conservadas, MockMultipartFile... imagenes) throws Exception {
+		MockMultipartHttpServletRequestBuilder solicitud = multipart(HttpMethod.PUT, PUBLICAR + "/5");
+		solicitud.file(new MockMultipartFile("conservadas", "", MediaType.APPLICATION_JSON_VALUE,
+			conservadas.getBytes(StandardCharsets.UTF_8)));
+		return enviar(solicitud, token, datos, imagenes);
+	}
+
+	private ResultActions enviar(MockMultipartHttpServletRequestBuilder solicitud, String token, String datos,
+			MockMultipartFile... imagenes) throws Exception {
 		solicitud.file(new MockMultipartFile("datos", "", MediaType.APPLICATION_JSON_VALUE, datos.getBytes(StandardCharsets.UTF_8)));
 		for (MockMultipartFile imagen : imagenes) {
 			solicitud.file(imagen);
 		}
 		return mvc.perform(solicitud.header("Authorization", "Bearer " + token));
+	}
+
+	// Un evento ya publicado, con id 5, una portada y una imagen en la galería
+	private Evento guardado(long usuarioId) {
+		LocalDateTime ahora = LocalDateTime.of(2026, 12, 1, 10, 0);
+		PerfilOrganizador perfil = organizador(usuario(usuarioId, "organizador@ejemplo.com", "hash")).getPerfilOrganizador();
+		Evento evento = new Evento(perfil, new Categoria(1L, "Música"), new Departamento(10L, "Montevideo"), "Jazz",
+			null, ahora.plusDays(5), null, null, null, new BigDecimal("-34.9"), new BigDecimal("-56.16"), ahora);
+		evento.ponerPortada("/archivos/portada.jpg");
+		evento.agregarImagenDeGaleria("/archivos/galeria.jpg");
+		when(eventos.findById(5L)).thenReturn(Optional.of(evento));
+		return evento;
 	}
 
 	private static MockMultipartFile archivo(String parte, byte[] contenido) {

@@ -30,11 +30,11 @@ import uy.plan.eventos.repositorio.RepositorioDepartamentos;
 import uy.plan.eventos.repositorio.RepositorioEventos;
 
 /**
- * Publicación de eventos (CU-19) y consulta de los eventos propios (CU-20). Las reglas del evento las valida el propio evento; este servicio busca los datos
- * relacionados, prepara las imágenes y guarda el resultado.
+ * Publicación de eventos (CU-19), consulta de los eventos propios (CU-20) y edición (CU-21). Las reglas del evento las
+ * valida el propio evento; este servicio busca los datos relacionados, prepara las imágenes y guarda el resultado.
  * <p>
  * Pendiente para casos de uso posteriores: el aviso a los seguidores del organizador (RF-42) y la opción de
- * destacar el evento al publicarlo (RF-61).
+ * destacar el evento al publicarlo (RF-61), y el aviso a quienes agendaron un evento que se modifica (RF-43).
  */
 @Service
 public class ServicioEventos {
@@ -74,46 +74,57 @@ public class ServicioEventos {
 		}
 
 		// 2. Buscar la categoría y el departamento elegidos
-		Categoria categoria = categorias.findById(datos.categoriaId()).orElse(null);
-		if (categoria == null) {
-			throw new DatoInvalidoException("categoriaId", "Elegí una categoría de la lista");
-		}
-		Departamento departamento = departamentos.findById(datos.departamentoId()).orElse(null);
-		if (departamento == null) {
-			throw new DatoInvalidoException("departamentoId", "Elegí un departamento de la lista");
-		}
+		Categoria categoria = buscarCategoria(datos.categoriaId());
+		Departamento departamento = buscarDepartamento(datos.departamentoId());
 
 		// 3. Crear el evento: el evento valida las fechas, el precio y la ubicación (Experto)
 		Evento evento = new Evento(usuario.getPerfilOrganizador(), categoria, departamento, datos.titulo(),
 			datos.descripcion(), datos.fechaInicio(), datos.fechaFin(), datos.precio(), datos.direccion(),
 			datos.latitud(), datos.longitud(), LocalDateTime.now(reloj));
 
-		// 4. Agregar los enlaces externos (RF-59)
-		if (datos.enlaces() != null) {
-			for (EnlaceDto enlace : datos.enlaces()) {
-				evento.agregarEnlace(enlace.url(), enlace.descripcion());
-			}
-		}
+		// 4. Agregar los enlaces externos (RF-59) y las imágenes
+		agregarEnlaces(evento, datos.enlaces());
+		agregarImagenes(evento, portada, galeria);
 
-		// 5. Preparar las imágenes antes de guardar nada: cantidad (RN2), formato y peso (RF-58, RNF-07)
-		List<MultipartFile> imagenesDeGaleria = soloConContenido(galeria);
-		Evento.validarCantidadDeImagenes(imagenesDeGaleria.size());
-		byte[] portadaOptimizada = tieneContenido(portada) ? optimizar(portada, "portada") : null;
-		List<byte[]> galeriaOptimizada = new ArrayList<>();
-		for (MultipartFile imagen : imagenesDeGaleria) {
-			galeriaOptimizada.add(optimizar(imagen, "galeria"));
-		}
-
-		// 6. Guardar los archivos; si después falla la base, se eliminan y el evento no se publica (ER2)
-		if (portadaOptimizada != null) {
-			evento.ponerPortada(guardar(portadaOptimizada));
-		}
-		for (byte[] imagen : galeriaOptimizada) {
-			evento.agregarImagenDeGaleria(guardar(imagen));
-		}
-
-		// 7. Guardar el evento: queda activo de inmediato, sin aprobación previa (RF-60)
+		// 5. Guardar el evento: queda activo de inmediato, sin aprobación previa (RF-60)
 		return new EventoDto(eventos.save(evento));
+	}
+
+	// CU-21: los datos con los que se completa el formulario de edición
+	@Transactional(readOnly = true)
+	public EventoDto paraEditar(Long usuarioId, Long eventoId) {
+		Evento evento = buscarPropio(usuarioId, eventoId);
+		evento.validarQueSePuedeEditar(LocalDateTime.now(reloj));
+		return new EventoDto(evento);
+	}
+
+	/**
+	 * CU-21 Editar un evento (RF-63). De las imágenes que ya tenía quedan solo las conservadas; la portada y la
+	 * galería que llegan son las nuevas.
+	 */
+	@Transactional
+	public EventoDto editar(Long usuarioId, Long eventoId, PublicacionEventoDto datos, List<String> conservadas,
+			MultipartFile portada, List<MultipartFile> galeria) {
+		// 1. Buscar el evento, que tiene que ser del organizador
+		Evento evento = buscarPropio(usuarioId, eventoId);
+
+		// 2. Cambiar los datos: el evento decide si se puede editar y los valida (Experto)
+		evento.editar(buscarCategoria(datos.categoriaId()), buscarDepartamento(datos.departamentoId()), datos.titulo(),
+			datos.descripcion(), datos.fechaInicio(), datos.fechaFin(), datos.precio(), datos.direccion(),
+			datos.latitud(), datos.longitud(), LocalDateTime.now(reloj));
+
+		// 3. Reemplazar los enlaces externos
+		evento.quitarEnlaces();
+		agregarEnlaces(evento, datos.enlaces());
+
+		// 4. Quitar las imágenes que no se conservan; sus archivos se borran cuando la base confirme el cambio
+		for (String url : evento.quitarImagenesSalvo(conservadas)) {
+			almacenamiento.eliminarAlConfirmar(url);
+		}
+
+		// 5. Agregar las imágenes nuevas. JPA guarda los cambios al terminar la transacción
+		agregarImagenes(evento, portada, galeria);
+		return new EventoDto(evento);
 	}
 
 	// CU-20: todos los eventos del organizador, con su estado actual; la aplicación web los agrupa por estado (RF-62)
@@ -125,6 +136,58 @@ public class ServicioEventos {
 			resultado.add(new EventoDelOrganizadorDto(evento, ahora));
 		}
 		return resultado;
+	}
+
+	// Si el evento es de otro organizador se responde igual que si no existiera
+	private Evento buscarPropio(Long usuarioId, Long eventoId) {
+		Evento evento = eventos.findById(eventoId).orElse(null);
+		if (evento == null || !evento.esDelUsuario(usuarioId)) {
+			throw new NoEncontradoException("El evento no existe");
+		}
+		return evento;
+	}
+
+	private Categoria buscarCategoria(Long categoriaId) {
+		Categoria categoria = categorias.findById(categoriaId).orElse(null);
+		if (categoria == null) {
+			throw new DatoInvalidoException("categoriaId", "Elegí una categoría de la lista");
+		}
+		return categoria;
+	}
+
+	private Departamento buscarDepartamento(Long departamentoId) {
+		Departamento departamento = departamentos.findById(departamentoId).orElse(null);
+		if (departamento == null) {
+			throw new DatoInvalidoException("departamentoId", "Elegí un departamento de la lista");
+		}
+		return departamento;
+	}
+
+	private static void agregarEnlaces(Evento evento, List<EnlaceDto> enlaces) {
+		if (enlaces != null) {
+			for (EnlaceDto enlace : enlaces) {
+				evento.agregarEnlace(enlace.url(), enlace.descripcion());
+			}
+		}
+	}
+
+	private void agregarImagenes(Evento evento, MultipartFile portada, List<MultipartFile> galeria) {
+		// 1. Preparar las imágenes antes de guardar nada: cantidad (RN2), formato y peso (RF-58, RNF-07)
+		List<MultipartFile> imagenesDeGaleria = soloConContenido(galeria);
+		Evento.validarCantidadDeImagenes(evento.getGaleria().size() + imagenesDeGaleria.size());
+		byte[] portadaOptimizada = tieneContenido(portada) ? optimizar(portada, "portada") : null;
+		List<byte[]> galeriaOptimizada = new ArrayList<>();
+		for (MultipartFile imagen : imagenesDeGaleria) {
+			galeriaOptimizada.add(optimizar(imagen, "galeria"));
+		}
+
+		// 2. Guardar los archivos; si después falla la base, se eliminan y el evento queda como estaba (ER2)
+		if (portadaOptimizada != null) {
+			evento.ponerPortada(guardar(portadaOptimizada));
+		}
+		for (byte[] imagen : galeriaOptimizada) {
+			evento.agregarImagenDeGaleria(guardar(imagen));
+		}
 	}
 
 	private byte[] optimizar(MultipartFile archivo, String campo) {
