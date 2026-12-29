@@ -7,10 +7,12 @@ import static uy.plan.cuentas.UsuariosDePrueba.usuario;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import uy.plan.comun.excepciones.AplicacionException;
 import uy.plan.comun.excepciones.DatoInvalidoException;
 import uy.plan.cuentas.modelo.PerfilOrganizador;
 
@@ -160,6 +162,80 @@ class EventoTest {
 		assertThat(EstadoEvento.INACTIVO.esVisibleAlPublico()).isFalse();
 		assertThat(EstadoEvento.OCULTO.esVisibleAlPublico()).isFalse();
 		assertThat(EstadoEvento.FINALIZADO.esVisibleAlPublico()).isFalse();
+	}
+
+	@Test
+	void alEditarloCambianSusDatosYConservaSuEstado() {
+		Evento evento = evento(AHORA.plusDays(1), null, null);
+		ReflectionTestUtils.setField(evento, "estado", EstadoEvento.INACTIVO);
+
+		editar(evento, AHORA.plusDays(3), AHORA.plusDays(4), AHORA);
+
+		assertThat(evento.getTitulo()).isEqualTo("Blues");
+		assertThat(evento.getFechaInicio()).isEqualTo(AHORA.plusDays(3));
+		assertThat(evento.getFechaFin()).isEqualTo(AHORA.plusDays(4));
+		assertThat(evento.getPrecio()).isEqualByComparingTo("150");
+		assertThat(evento.getEstado()).isEqualTo(EstadoEvento.INACTIVO);
+	}
+
+	@Test
+	void unEventoQueYaEmpezoSePuedeEditarSinCambiarSuInicio() {
+		LocalDateTime inicio = AHORA.plusHours(1);
+		Evento evento = evento(inicio, AHORA.plusDays(5), null);
+
+		editar(evento, inicio, AHORA.plusDays(6), AHORA.plusDays(2));
+
+		assertThat(evento.getFechaFin()).isEqualTo(AHORA.plusDays(6));
+	}
+
+	@Test
+	void alEditarloLaFechaDeInicioNuevaNoPuedeHaberPasado() {
+		Evento evento = evento(AHORA.plusDays(1), null, null);
+
+		assertThatThrownBy(() -> editar(evento, AHORA.minusHours(1), null, AHORA))
+			.isInstanceOfSatisfying(DatoInvalidoException.class, e -> assertThat(e.getCampos()).containsKey("fechaInicio"));
+	}
+
+	@Test
+	void alEditarloNoPuedeQuedarTerminado() {
+		LocalDateTime inicio = AHORA.plusHours(1);
+		Evento evento = evento(inicio, AHORA.plusDays(5), null);
+
+		// Pasaron dos días y se quiere adelantar el fin a ayer
+		assertThatThrownBy(() -> editar(evento, inicio, AHORA.plusDays(1), AHORA.plusDays(2)))
+			.isInstanceOfSatisfying(DatoInvalidoException.class, e -> assertThat(e.getCampos()).containsKey("fechaFin"));
+	}
+
+	@Test
+	void soloSeEditanLosEventosActivosOInactivosQueNoTerminaron() {
+		assertThat(EstadoEvento.ACTIVO.sePuedeEditar()).isTrue();
+		assertThat(EstadoEvento.INACTIVO.sePuedeEditar()).isTrue();
+		assertThat(EstadoEvento.OCULTO.sePuedeEditar()).isFalse();
+		assertThat(EstadoEvento.FINALIZADO.sePuedeEditar()).isFalse();
+
+		Evento evento = evento(AHORA.plusDays(1), null, null);
+		assertThat(evento.sePuedeEditar(AHORA)).isTrue();
+		assertThatThrownBy(() -> editar(evento, AHORA.plusDays(8), null, AHORA.plusDays(5)))
+			.isExactlyInstanceOf(AplicacionException.class);
+		assertThat(evento.getTitulo()).isEqualTo("Jazz al aire libre");
+	}
+
+	@Test
+	void seQuitanSoloLasImagenesQueNoSeConservan() {
+		Evento evento = evento(AHORA.plusDays(1), null, null);
+		evento.ponerPortada("/archivos/portada.jpg");
+		evento.agregarImagenDeGaleria("/archivos/uno.jpg");
+		evento.agregarImagenDeGaleria("/archivos/dos.jpg");
+
+		List<String> quitadas = evento.quitarImagenesSalvo(List.of("/archivos/dos.jpg"));
+
+		assertThat(quitadas).containsExactly("/archivos/portada.jpg", "/archivos/uno.jpg");
+		assertThat(evento.getPortada()).isNull();
+		assertThat(evento.getGaleria()).containsExactly("/archivos/dos.jpg");
+	}
+
+	private void editar(Evento evento, LocalDateTime inicio, LocalDateTime fin, LocalDateTime ahora) {
+		evento.editar(musica, montevideo, "Blues", null, inicio, fin, new BigDecimal("150"), null, LATITUD, LONGITUD, ahora);
 	}
 
 	private Evento evento(LocalDateTime inicio, LocalDateTime fin, BigDecimal precio) {

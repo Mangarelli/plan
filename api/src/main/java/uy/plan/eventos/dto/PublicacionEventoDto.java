@@ -11,7 +11,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
- * Datos del formulario de publicación (CU-19). Las anotaciones exigen los datos obligatorios (RF-53); las reglas
+ * Datos del formulario de publicación (CU-19) y de edición (CU-21). Las anotaciones exigen los datos obligatorios (RF-53); las reglas
  * entre datos, como el orden de las fechas, las valida el propio evento.
  */
 public record PublicacionEventoDto(

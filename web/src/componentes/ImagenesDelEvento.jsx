@@ -3,7 +3,8 @@ import { errorDeImagen } from '../imagenes.js'
 
 const MAXIMO_GALERIA = 4
 
-// Portada (RF-56) y galería de hasta cuatro imágenes (RF-57), con una vista previa de cada una
+// Portada (RF-56) y galería de hasta cuatro imágenes (RF-57), con una vista previa de cada una. Cada imagen es un
+// archivo recién elegido o, al editar, la dirección de una que el evento ya tenía.
 export default function ImagenesDelEvento({ portada, galeria, alCambiarPortada, alCambiarGaleria, errores, alError }) {
   const elegirPortada = (evento) => {
     const archivo = evento.target.files[0]
@@ -33,7 +34,7 @@ export default function ImagenesDelEvento({ portada, galeria, alCambiarPortada, 
         <span className="etiqueta">Imagen de portada</span>
         {portada ? (
           <div className="vista-previa portada">
-            <Previa archivo={portada} texto="Imagen de portada" />
+            <Previa imagen={portada} texto="Imagen de portada" />
             <button type="button" className="enlace" onClick={() => alCambiarPortada(null)}>
               Quitar
             </button>
@@ -54,9 +55,9 @@ export default function ImagenesDelEvento({ portada, galeria, alCambiarPortada, 
       <div className="campo">
         <span className="etiqueta">Galería (hasta {MAXIMO_GALERIA} imágenes)</span>
         <div className="galeria">
-          {galeria.map((archivo, indice) => (
-            <div className="vista-previa" key={`${archivo.name}-${indice}`}>
-              <Previa archivo={archivo} texto={`Imagen ${indice + 1} de la galería`} />
+          {galeria.map((imagen, indice) => (
+            <div className="vista-previa" key={`${imagen.name ?? imagen}-${indice}`}>
+              <Previa imagen={imagen} texto={`Imagen ${indice + 1} de la galería`} />
               <button type="button" className="enlace" onClick={() => alCambiarGaleria(galeria.filter((_, i) => i !== indice))}>
                 Quitar
               </button>
@@ -75,8 +76,12 @@ export default function ImagenesDelEvento({ portada, galeria, alCambiarPortada, 
   )
 }
 
+function Previa({ imagen, texto }) {
+  return typeof imagen === 'string' ? <img src={imagen} alt={texto} /> : <PreviaDeArchivo archivo={imagen} texto={texto} />
+}
+
 // Muestra el archivo elegido antes de enviarlo, sin subirlo todavía
-function Previa({ archivo, texto }) {
+function PreviaDeArchivo({ archivo, texto }) {
   const [url, setUrl] = useState(null)
   // El navegador lee el archivo y avisa cuando terminó; si el componente se desmonta antes, se cancela
   useEffect(() => {

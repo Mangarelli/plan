@@ -2,6 +2,7 @@ import Enlace from './componentes/Enlace.jsx'
 import { navegar, useUbicacion } from './navegacion.js'
 import IniciarSesion from './paginas/IniciarSesion.jsx'
 import Inicio from './paginas/Inicio.jsx'
+import EditarEvento from './paginas/EditarEvento.jsx'
 import EliminarCuenta from './paginas/EliminarCuenta.jsx'
 import FichaDeEvento from './paginas/FichaDeEvento.jsx'
 import MiCuenta from './paginas/MiCuenta.jsx'
@@ -70,9 +71,11 @@ function Pantalla() {
         </section>
       )
     default: {
-      // Direcciones con un dato variable, como la ficha de un evento: /eventos/12
+      // Direcciones con un dato variable, como la ficha de un evento (/eventos/12) o su edición
       const ficha = ruta.match(/^\/eventos\/(\d+)$/)
       if (ficha) return <FichaDeEvento id={ficha[1]} />
+      const edicion = ruta.match(/^\/organizador\/eventos\/(\d+)\/editar$/)
+      if (edicion) return <EditarEvento id={edicion[1]} />
       return (
         <section>
           <h1>No encontramos esta página</h1>

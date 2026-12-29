@@ -6,7 +6,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -44,5 +46,21 @@ public class ControladorEventosOrganizador {
 			@RequestPart(name = "portada", required = false) MultipartFile portada,
 			@RequestPart(name = "galeria", required = false) List<MultipartFile> galeria) {
 		return servicioEventos.publicar(Long.valueOf(autenticacion.getName()), datos, portada, galeria);
+	}
+
+	// CU-21 Editar un evento: primero se piden sus datos para completar el formulario
+	@GetMapping("/{id}")
+	public EventoDto paraEditar(Authentication autenticacion, @PathVariable Long id) {
+		return servicioEventos.paraEditar(Long.valueOf(autenticacion.getName()), id);
+	}
+
+	// Igual que al publicar, más la parte "conservadas": las direcciones de las imágenes que ya tenía y que quedan
+	@PutMapping(path = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	public EventoDto editar(Authentication autenticacion, @PathVariable Long id,
+			@Valid @RequestPart("datos") PublicacionEventoDto datos,
+			@RequestPart("conservadas") List<String> conservadas,
+			@RequestPart(name = "portada", required = false) MultipartFile portada,
+			@RequestPart(name = "galeria", required = false) List<MultipartFile> galeria) {
+		return servicioEventos.editar(Long.valueOf(autenticacion.getName()), id, datos, conservadas, portada, galeria);
 	}
 }
