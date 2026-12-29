@@ -207,14 +207,19 @@ public class Evento {
 	}
 
 	/**
-	 * Estado del evento para su organizador (RF-62). Un evento activo que ya terminó se informa como finalizado,
+	 * Estado del evento para su organizador (RF-62). Cualquier evento que ya terminó se informa como finalizado,
 	 * aunque todavía no haya pasado por la tarea que lo finaliza en la base (CU-35).
 	 */
 	public EstadoEvento estadoActual(LocalDateTime ahora) {
-		if (estado == EstadoEvento.ACTIVO && !estaVigente(ahora)) {
+		if (!estaVigente(ahora)) {
 			return EstadoEvento.FINALIZADO;
 		}
 		return estado;
+	}
+
+	// RF-67: si el evento ya terminó, queda finalizado; si sigue vigente, conserva su estado
+	public void finalizarSiTermino(LocalDateTime ahora) {
+		estado = estadoActual(ahora);
 	}
 
 	// Lo que se muestra al público en el listado: activo y todavía vigente

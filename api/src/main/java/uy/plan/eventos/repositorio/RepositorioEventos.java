@@ -24,6 +24,17 @@ public interface RepositorioEventos extends JpaRepository<Evento, Long> {
 	List<Evento> noTerminadosDelDepartamento(@Param("departamentoId") Long departamentoId,
 			@Param("ahora") LocalDateTime ahora, @Param("inicioDelDia") LocalDateTime inicioDelDia);
 
+	/**
+	 * Eventos que ya terminaron y todavía no figuran como finalizados (RF-67). Es la condición contraria a la de la
+	 * consulta anterior: sin fecha de fin, el evento termina al cerrar el día en que empieza.
+	 */
+	@Query("""
+		select e from Evento e
+		where e.estado <> uy.plan.eventos.modelo.EstadoEvento.FINALIZADO
+		  and (e.fechaFin < :ahora or (e.fechaFin is null and e.fechaInicio < :inicioDelDia))""")
+	List<Evento> terminadosSinFinalizar(@Param("ahora") LocalDateTime ahora,
+			@Param("inicioDelDia") LocalDateTime inicioDelDia);
+
 	// Los eventos de un organizador, del más reciente al más antiguo (CU-20)
 	List<Evento> findByOrganizadorUsuarioIdOrderByFechaInicioDesc(Long usuarioId);
 

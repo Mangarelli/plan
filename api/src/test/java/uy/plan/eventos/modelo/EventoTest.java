@@ -124,14 +124,34 @@ class EventoTest {
 	}
 
 	@Test
-	void paraSuOrganizadorUnEventoActivoQueYaTerminoFiguraComoFinalizado() {
+	void paraSuOrganizadorCualquierEventoQueYaTerminoFiguraComoFinalizado() {
 		Evento evento = evento(AHORA.plusHours(1), AHORA.plusHours(3), null);
 
-		assertThat(evento.estadoActual(AHORA)).isEqualTo(EstadoEvento.ACTIVO);
-		assertThat(evento.estadoActual(AHORA.plusDays(1))).isEqualTo(EstadoEvento.FINALIZADO);
+		for (EstadoEvento estado : EstadoEvento.values()) {
+			ReflectionTestUtils.setField(evento, "estado", estado);
 
-		ReflectionTestUtils.setField(evento, "estado", EstadoEvento.INACTIVO);
-		assertThat(evento.estadoActual(AHORA.plusDays(1))).isEqualTo(EstadoEvento.INACTIVO);
+			assertThat(evento.estadoActual(AHORA)).isEqualTo(estado);
+			assertThat(evento.estadoActual(AHORA.plusDays(1))).isEqualTo(EstadoEvento.FINALIZADO);
+		}
+	}
+
+	@Test
+	void alTerminarQuedaFinalizadoYDejaDeVerseAlPublico() {
+		Evento evento = evento(AHORA.plusHours(1), AHORA.plusHours(3), null);
+
+		evento.finalizarSiTermino(AHORA.plusHours(4));
+
+		assertThat(evento.getEstado()).isEqualTo(EstadoEvento.FINALIZADO);
+		assertThat(evento.esVisibleAlPublico()).isFalse();
+	}
+
+	@Test
+	void mientrasSigueVigenteNoSeFinaliza() {
+		Evento evento = evento(AHORA.plusHours(1), AHORA.plusHours(3), null);
+
+		evento.finalizarSiTermino(AHORA.plusHours(2));
+
+		assertThat(evento.getEstado()).isEqualTo(EstadoEvento.ACTIVO);
 	}
 
 	@Test
