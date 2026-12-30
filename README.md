@@ -2,6 +2,166 @@
 
 Plataforma web para descubrir y difundir eventos y actividades en Uruguay. Proyecto final de la carrera Analista en Tecnologías de la Información, Universidad ORT Uruguay.
 
+## Diseño previsto
+
+El proyecto está en desarrollo. Los siguientes mockups muestran el diseño previsto, que incluye funciones todavía no implementadas; los eventos, los organizadores y las cantidades son de ejemplo.
+
+Inicio y ficha del evento:
+
+<img src="docs/img/mockup-inicio-ficha.png" alt="Mockup de la pantalla de inicio, con los eventos del departamento, y de la ficha de un evento" width="600">
+
+Panel del organizador:
+
+<img src="docs/img/mockup-panel-organizador.png" alt="Mockup del panel del organizador, con sus métricas y la lista de sus eventos" width="800">
+
+### Estados de un evento
+
+```mermaid
+stateDiagram-v2
+    [*] --> Activo : el organizador lo publica
+    Activo --> Inactivo : el organizador lo inactiva
+    Inactivo --> Activo : el organizador lo reactiva
+    Activo --> Oculto : el administrador lo oculta o suspende la cuenta
+    Oculto --> Activo : se reactiva la cuenta del organizador
+    Activo --> Finalizado : pasa su fecha de fin
+    Inactivo --> Finalizado : pasa su fecha de fin
+    Oculto --> Finalizado : pasa su fecha de fin
+    Activo --> [*] : se elimina
+    Inactivo --> [*] : se elimina
+    Oculto --> [*] : el administrador lo elimina
+    Finalizado --> [*] : se elimina
+```
+
+### Modelo de datos
+
+<details>
+<summary>Ver el modelo entidad-relación</summary>
+
+```mermaid
+erDiagram
+    DEPARTAMENTO ||--o{ USUARIO : "es referencia de"
+    USUARIO ||--o| PERFIL_ORGANIZADOR : tiene
+    PERFIL_ORGANIZADOR ||--o{ EVENTO : publica
+    CATEGORIA ||--o{ EVENTO : clasifica
+    DEPARTAMENTO ||--o{ EVENTO : ubica
+    EVENTO ||--o{ IMAGEN : tiene
+    EVENTO ||--o{ ENLACE_EXTERNO : tiene
+    USUARIO ||--o{ ME_GUSTA : marca
+    EVENTO ||--o{ ME_GUSTA : recibe
+    USUARIO ||--o{ EVENTO_AGENDADO : agenda
+    EVENTO ||--o{ EVENTO_AGENDADO : figura
+    USUARIO ||--o{ SEGUIMIENTO : sigue
+    PERFIL_ORGANIZADOR ||--o{ SEGUIMIENTO : "es seguido"
+    USUARIO ||--o{ REPORTE : realiza
+    EVENTO ||--o{ REPORTE : recibe
+    EVENTO |o--o{ DESTACADO : tiene
+    TARIFA_DESTACADO ||--o{ DESTACADO : define
+    DESTACADO ||--o{ PAGO : registra
+    USUARIO ||--o{ NOTIFICACION : recibe
+    USUARIO {
+        int id PK
+        string nombre
+        string correo UK
+        string contrasena_hash
+        int departamento_id FK
+        string rol
+        string estado
+    }
+    PERFIL_ORGANIZADOR {
+        int id PK
+        int usuario_id FK
+        string nombre_publico
+        string whatsapp
+    }
+    DEPARTAMENTO {
+        int id PK
+        string nombre
+    }
+    CATEGORIA {
+        int id PK
+        string nombre
+    }
+    EVENTO {
+        int id PK
+        int organizador_id FK
+        int categoria_id FK
+        int departamento_id FK
+        string titulo
+        datetime fecha_inicio
+        datetime fecha_fin
+        decimal precio
+        decimal latitud
+        decimal longitud
+        string estado
+        int visitas
+        int contactos_whatsapp
+    }
+    IMAGEN {
+        int id PK
+        int evento_id FK
+        string url
+        boolean es_portada
+    }
+    ENLACE_EXTERNO {
+        int id PK
+        int evento_id FK
+        string url
+    }
+    ME_GUSTA {
+        int usuario_id PK
+        int evento_id PK
+        datetime fecha
+    }
+    EVENTO_AGENDADO {
+        int usuario_id PK
+        int evento_id PK
+        boolean recordatorio_enviado
+    }
+    SEGUIMIENTO {
+        int usuario_id PK
+        int organizador_id PK
+        datetime fecha
+    }
+    REPORTE {
+        int id PK
+        int usuario_id FK
+        int evento_id FK
+        string motivo
+        string estado
+        datetime fecha
+        datetime fecha_resolucion
+    }
+    TARIFA_DESTACADO {
+        int id PK
+        int duracion_dias
+        decimal precio
+    }
+    DESTACADO {
+        int id PK
+        int evento_id FK
+        int tarifa_id FK
+        datetime fecha_inicio
+        datetime fecha_fin
+        string estado
+    }
+    PAGO {
+        int id PK
+        int destacado_id FK
+        string id_mercado_pago
+        decimal importe
+        string estado
+    }
+    NOTIFICACION {
+        int id PK
+        int usuario_id FK
+        string tipo
+        string mensaje
+        boolean leida
+    }
+```
+
+</details>
+
 ## Estructura
 
 | Carpeta | Contenido |
