@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -73,5 +74,12 @@ public class ControladorEventosOrganizador {
 	@PostMapping("/{id}/reactivar")
 	public EventoDelOrganizadorDto reactivar(Authentication autenticacion, @PathVariable Long id) {
 		return servicioEventos.reactivar(Long.valueOf(autenticacion.getName()), id);
+	}
+
+	// CU-23 Eliminar un evento: es definitivo, por eso la aplicación web pide confirmarlo antes
+	@DeleteMapping("/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void eliminar(Authentication autenticacion, @PathVariable Long id) {
+		servicioEventos.eliminar(Long.valueOf(autenticacion.getName()), id);
 	}
 }

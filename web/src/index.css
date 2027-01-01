@@ -191,6 +191,14 @@ h2 {
   gap: 8px;
 }
 
+.acciones .peligro {
+  color: var(--error);
+}
+
+.pregunta {
+  margin: 0 0 4px;
+}
+
 .eliminar-cuenta {
   margin-top: 32px;
   color: var(--error);
