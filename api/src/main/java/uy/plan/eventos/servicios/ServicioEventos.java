@@ -30,12 +30,12 @@ import uy.plan.eventos.repositorio.RepositorioDepartamentos;
 import uy.plan.eventos.repositorio.RepositorioEventos;
 
 /**
- * Publicación de eventos (CU-19), consulta de los eventos propios (CU-20), edición (CU-21) e inactivación y
- * reactivación (CU-22). Las reglas del evento las valida el propio evento; este servicio busca los datos relacionados,
- * prepara las imágenes y guarda el resultado.
+ * Publicación de eventos (CU-19), consulta de los eventos propios (CU-20), edición (CU-21), inactivación y
+ * reactivación (CU-22) y eliminación (CU-23). Las reglas del evento las valida el propio evento; este servicio busca
+ * los datos relacionados, prepara las imágenes y guarda el resultado.
  * <p>
  * Pendiente para casos de uso posteriores: el aviso a los seguidores del organizador (RF-42) y la opción de
- * destacar el evento al publicarlo (RF-61), y el aviso a quienes agendaron un evento que se modifica (RF-43).
+ * destacar el evento al publicarlo (RF-61), y el aviso a quienes agendaron un evento que se modifica o se cancela (RF-43).
  */
 @Service
 public class ServicioEventos {
@@ -144,6 +144,24 @@ public class ServicioEventos {
 		Evento evento = buscarPropio(usuarioId, eventoId);
 		evento.reactivar(ahora);
 		return new EventoDelOrganizadorDto(evento, ahora);
+	}
+
+	/**
+	 * CU-23 Eliminar un evento (RF-66), en cualquier estado. La base borra en cascada los "me gusta" y las agendas; los
+	 * reportes y los destacados pagos se conservan sin el evento (scripts V1 y V3).
+	 */
+	@Transactional
+	public void eliminar(Long usuarioId, Long eventoId) {
+		// 1. Buscar el evento, que tiene que ser del organizador
+		Evento evento = buscarPropio(usuarioId, eventoId);
+
+		// 2. Quitar todas sus imágenes; los archivos se borran cuando la base confirme la eliminación
+		for (String url : evento.quitarImagenesSalvo(List.of())) {
+			almacenamiento.eliminarAlConfirmar(url);
+		}
+
+		// 3. Eliminar el evento, con sus enlaces externos
+		eventos.delete(evento);
 	}
 
 	// CU-20: todos los eventos del organizador, con su estado actual; la aplicación web los agrupa por estado (RF-62)

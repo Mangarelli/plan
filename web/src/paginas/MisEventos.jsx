@@ -24,7 +24,7 @@ const ESTADOS = [
 ]
 
 // CU-20 Consultar mis eventos: los eventos del organizador agrupados por estado.
-// Las métricas del mockup son de CU-27 y las demás acciones (eliminar, destacar) llegan con sus casos de uso.
+// Las métricas del mockup son de CU-27 y la acción de destacar llega con su caso de uso.
 export default function MisEventos() {
   return (
     <SoloOrganizadores motivo="Para ver tus eventos tenés que iniciar sesión." activo="eventos">
@@ -39,6 +39,8 @@ function ListaDeMisEventos() {
   const [pestana, setPestana] = useState('ACTIVO')
   const [aviso, setAviso] = useState('')
   const [enviando, setEnviando] = useState(false)
+  // Id del evento que se pidió eliminar y todavía no se confirmó
+  const [porEliminar, setPorEliminar] = useState(null)
 
   useEffect(() => {
     pedir('/api/organizador/eventos')
@@ -59,6 +61,27 @@ function ListaDeMisEventos() {
       setError(e.message)
     }
     setEnviando(false)
+  }
+
+  // CU-23: se llama recién después de confirmar, porque no se puede deshacer
+  const eliminar = async (evento) => {
+    setEnviando(true)
+    setError('')
+    setAviso('')
+    try {
+      await pedir(`/api/organizador/eventos/${evento.id}`, { metodo: 'DELETE' })
+      setEventos(eventos.filter((otro) => otro.id !== evento.id))
+      setAviso(`"${evento.titulo}" se eliminó.`)
+    } catch (e) {
+      setError(e.message)
+    }
+    setPorEliminar(null)
+    setEnviando(false)
+  }
+
+  const cambiarPestana = (clave) => {
+    setPestana(clave)
+    setPorEliminar(null)
   }
 
   const delEstado = (clave) => (eventos ?? []).filter((evento) => evento.estado === clave)
@@ -83,7 +106,7 @@ function ListaDeMisEventos() {
             role="tab"
             aria-selected={estado.clave === pestana}
             className={estado.clave === pestana ? 'pestana actual' : 'pestana'}
-            onClick={() => setPestana(estado.clave)}
+            onClick={() => cambiarPestana(estado.clave)}
           >
             {estado.pestana} ({delEstado(estado.clave).length})
           </button>
@@ -120,19 +143,35 @@ function ListaDeMisEventos() {
                 <td>{fechaYHora(evento.fechaInicio)}</td>
                 <td>{fila}</td>
                 <td>
-                  <div className="acciones">
-                    {evento.editable && <Enlace a={`/organizador/eventos/${evento.id}/editar`}>Editar</Enlace>}
-                    {accion && (
+                  {evento.id === porEliminar ? (
+                    <ConfirmarEliminacion
+                      enviando={enviando}
+                      alConfirmar={() => eliminar(evento)}
+                      alCancelar={() => setPorEliminar(null)}
+                    />
+                  ) : (
+                    <div className="acciones">
+                      {evento.editable && <Enlace a={`/organizador/eventos/${evento.id}/editar`}>Editar</Enlace>}
+                      {accion && (
+                        <button
+                          type="button"
+                          className="enlace"
+                          disabled={enviando}
+                          onClick={() => cambiarEstado(evento, accion)}
+                        >
+                          {accion.texto}
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="enlace"
                         disabled={enviando}
-                        onClick={() => cambiarEstado(evento, accion)}
+                        onClick={() => setPorEliminar(evento.id)}
                       >
-                        {accion.texto}
+                        Eliminar
                       </button>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </td>
               </tr>
             ))}
@@ -140,5 +179,22 @@ function ListaDeMisEventos() {
         </table>
       )}
     </section>
+  )
+}
+
+// Reemplaza a las acciones del evento. El foco queda en Cancelar, para no eliminar por error con el teclado
+function ConfirmarEliminacion({ enviando, alConfirmar, alCancelar }) {
+  return (
+    <div role="group" aria-label="Confirmar la eliminación">
+      <p className="pregunta">¿Eliminar este evento? No se puede deshacer.</p>
+      <div className="acciones">
+        <button type="button" className="enlace peligro" disabled={enviando} onClick={alConfirmar}>
+          {enviando ? 'Eliminando…' : 'Sí, eliminar'}
+        </button>
+        <button type="button" className="enlace" disabled={enviando} onClick={alCancelar} autoFocus>
+          Cancelar
+        </button>
+      </div>
+    </div>
   )
 }

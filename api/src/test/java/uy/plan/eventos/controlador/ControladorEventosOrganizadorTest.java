@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -63,8 +65,8 @@ import uy.plan.eventos.servicios.ServicioCatalogos;
 import uy.plan.eventos.servicios.ServicioEventos;
 
 /**
- * Recorre por HTTP la publicación (CU-19), la edición (CU-21) y la inactivación (CU-22) de un evento, y las listas del
- * formulario.
+ * Recorre por HTTP la publicación (CU-19), la edición (CU-21), la inactivación (CU-22) y la eliminación (CU-23) de un
+ * evento, y las listas del formulario.
  */
 @WebMvcTest({ ControladorEventosOrganizador.class, ControladorCatalogos.class })
 @Import({ ConfiguracionSeguridad.class, ServicioTokens.class, ServicioEventos.class, ServicioCatalogos.class,
@@ -334,6 +336,38 @@ class ControladorEventosOrganizadorTest {
 	}
 
 	@Test
+	void alEliminarUnEventoSeBorranTambienSusImagenes() throws Exception {
+		Evento evento = guardado(1L);
+
+		eliminar(tokenDeOrganizador).andExpect(status().isNoContent());
+		verify(eventos).delete(evento);
+		verify(almacenamiento).eliminarAlConfirmar("/archivos/portada.jpg");
+		verify(almacenamiento).eliminarAlConfirmar("/archivos/galeria.jpg");
+	}
+
+	@Test
+	void unEventoSePuedeEliminarEnCualquierEstado() throws Exception {
+		Evento evento = guardado(1L);
+
+		for (EstadoEvento estado : EstadoEvento.values()) {
+			ReflectionTestUtils.setField(evento, "estado", estado);
+			eliminar(tokenDeOrganizador).andExpect(status().isNoContent());
+		}
+		verify(eventos, times(EstadoEvento.values().length)).delete(evento);
+	}
+
+	@Test
+	void unEventoDeOtroOrganizadorNoSePuedeEliminar() throws Exception {
+		guardado(3L);
+
+		eliminar(tokenDeOrganizador)
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.mensaje").value("El evento no existe"));
+		verify(eventos, never()).delete(any());
+		verify(almacenamiento, never()).eliminarAlConfirmar(anyString());
+	}
+
+	@Test
 	void unUsuarioSinPerfilDeOrganizadorNoVeElPanel() throws Exception {
 		Usuario luis = usuario(2, "luis@ejemplo.com", "hash");
 		when(usuarios.findById(2L)).thenReturn(Optional.of(luis));
@@ -360,6 +394,10 @@ class ControladorEventosOrganizadorTest {
 
 	private ResultActions cambiarEstado(String accion) throws Exception {
 		return mvc.perform(post(PUBLICAR + "/5/" + accion).header("Authorization", "Bearer " + tokenDeOrganizador));
+	}
+
+	private ResultActions eliminar(String token) throws Exception {
+		return mvc.perform(delete(PUBLICAR + "/5").header("Authorization", "Bearer " + token));
 	}
 
 	// Al editar se agrega la parte "conservadas", con las imágenes que quedan
