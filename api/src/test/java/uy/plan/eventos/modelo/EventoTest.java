@@ -234,6 +234,39 @@ class EventoTest {
 		assertThat(evento.getGaleria()).containsExactly("/archivos/dos.jpg");
 	}
 
+	@Test
+	void unEventoInactivoDejaDeMostrarseYAlReactivarloVuelve() {
+		Evento evento = evento(AHORA.plusDays(1), null, null);
+
+		evento.inactivar(AHORA);
+		assertThat(evento.getEstado()).isEqualTo(EstadoEvento.INACTIVO);
+		assertThat(evento.seMuestraEnElListado(AHORA)).isFalse();
+
+		evento.reactivar(AHORA);
+		assertThat(evento.getEstado()).isEqualTo(EstadoEvento.ACTIVO);
+		assertThat(evento.seMuestraEnElListado(AHORA)).isTrue();
+	}
+
+	@Test
+	void soloSeInactivanLosActivosYSoloSeReactivanLosInactivos() {
+		for (EstadoEvento estado : List.of(EstadoEvento.INACTIVO, EstadoEvento.OCULTO, EstadoEvento.FINALIZADO)) {
+			assertThatThrownBy(estado::inactivar).isExactlyInstanceOf(AplicacionException.class);
+		}
+		for (EstadoEvento estado : List.of(EstadoEvento.ACTIVO, EstadoEvento.OCULTO, EstadoEvento.FINALIZADO)) {
+			assertThatThrownBy(estado::reactivar).isExactlyInstanceOf(AplicacionException.class);
+		}
+	}
+
+	@Test
+	void unEventoInactivoQueYaTerminoNoSeReactiva() {
+		Evento evento = evento(AHORA.plusDays(1), null, null);
+		evento.inactivar(AHORA);
+
+		// Todavía no pasó por la tarea que lo finaliza en la base, pero ya terminó
+		assertThatThrownBy(() -> evento.reactivar(AHORA.plusDays(5))).isExactlyInstanceOf(AplicacionException.class);
+		assertThat(evento.getEstado()).isEqualTo(EstadoEvento.INACTIVO);
+	}
+
 	private void editar(Evento evento, LocalDateTime inicio, LocalDateTime fin, LocalDateTime ahora) {
 		evento.editar(musica, montevideo, "Blues", null, inicio, fin, new BigDecimal("150"), null, LATITUD, LONGITUD, ahora);
 	}

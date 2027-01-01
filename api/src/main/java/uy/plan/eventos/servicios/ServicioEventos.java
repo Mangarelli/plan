@@ -30,8 +30,9 @@ import uy.plan.eventos.repositorio.RepositorioDepartamentos;
 import uy.plan.eventos.repositorio.RepositorioEventos;
 
 /**
- * Publicación de eventos (CU-19), consulta de los eventos propios (CU-20) y edición (CU-21). Las reglas del evento las
- * valida el propio evento; este servicio busca los datos relacionados, prepara las imágenes y guarda el resultado.
+ * Publicación de eventos (CU-19), consulta de los eventos propios (CU-20), edición (CU-21) e inactivación y
+ * reactivación (CU-22). Las reglas del evento las valida el propio evento; este servicio busca los datos relacionados,
+ * prepara las imágenes y guarda el resultado.
  * <p>
  * Pendiente para casos de uso posteriores: el aviso a los seguidores del organizador (RF-42) y la opción de
  * destacar el evento al publicarlo (RF-61), y el aviso a quienes agendaron un evento que se modifica (RF-43).
@@ -125,6 +126,24 @@ public class ServicioEventos {
 		// 5. Agregar las imágenes nuevas. JPA guarda los cambios al terminar la transacción
 		agregarImagenes(evento, portada, galeria);
 		return new EventoDto(evento);
+	}
+
+	// CU-22: el evento deja de mostrarse al público (RF-64). JPA guarda el cambio al terminar la transacción
+	@Transactional
+	public EventoDelOrganizadorDto inactivar(Long usuarioId, Long eventoId) {
+		LocalDateTime ahora = LocalDateTime.now(reloj);
+		Evento evento = buscarPropio(usuarioId, eventoId);
+		evento.inactivar(ahora);
+		return new EventoDelOrganizadorDto(evento, ahora);
+	}
+
+	// CU-22: el evento vuelve a mostrarse al público (RF-65)
+	@Transactional
+	public EventoDelOrganizadorDto reactivar(Long usuarioId, Long eventoId) {
+		LocalDateTime ahora = LocalDateTime.now(reloj);
+		Evento evento = buscarPropio(usuarioId, eventoId);
+		evento.reactivar(ahora);
+		return new EventoDelOrganizadorDto(evento, ahora);
 	}
 
 	// CU-20: todos los eventos del organizador, con su estado actual; la aplicación web los agrupa por estado (RF-62)
