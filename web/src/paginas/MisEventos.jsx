@@ -4,16 +4,27 @@ import Enlace from '../componentes/Enlace.jsx'
 import SoloOrganizadores from '../componentes/SoloOrganizadores.jsx'
 import { fechaYHora } from '../formatos.js'
 
-// Pestañas en el orden del mockup; cada estado viene del servidor, que lo decide el propio evento (RF-62)
+// Pestañas en el orden del mockup; cada estado viene del servidor, que lo decide el propio evento (RF-62).
+// accion es el cambio de estado que puede hacer el organizador (CU-22), con el aviso que se muestra al terminar.
 const ESTADOS = [
-  { clave: 'ACTIVO', pestana: 'Activos', fila: 'Activo' },
-  { clave: 'INACTIVO', pestana: 'Inactivos', fila: 'Inactivo' },
+  {
+    clave: 'ACTIVO',
+    pestana: 'Activos',
+    fila: 'Activo',
+    accion: { ruta: 'inactivar', texto: 'Inactivar', aviso: 'quedó inactivo y ya no se muestra al público.' },
+  },
+  {
+    clave: 'INACTIVO',
+    pestana: 'Inactivos',
+    fila: 'Inactivo',
+    accion: { ruta: 'reactivar', texto: 'Reactivar', aviso: 'está activo y se muestra otra vez al público.' },
+  },
   { clave: 'FINALIZADO', pestana: 'Finalizados', fila: 'Finalizado' },
   { clave: 'OCULTO', pestana: 'Ocultos', fila: 'Oculto' },
 ]
 
 // CU-20 Consultar mis eventos: los eventos del organizador agrupados por estado.
-// Las métricas del mockup son de CU-27 y las demás acciones (inactivar, eliminar, destacar) llegan con sus casos de uso.
+// Las métricas del mockup son de CU-27 y las demás acciones (eliminar, destacar) llegan con sus casos de uso.
 export default function MisEventos() {
   return (
     <SoloOrganizadores motivo="Para ver tus eventos tenés que iniciar sesión." activo="eventos">
@@ -26,6 +37,8 @@ function ListaDeMisEventos() {
   const [eventos, setEventos] = useState(null)
   const [error, setError] = useState('')
   const [pestana, setPestana] = useState('ACTIVO')
+  const [aviso, setAviso] = useState('')
+  const [enviando, setEnviando] = useState(false)
 
   useEffect(() => {
     pedir('/api/organizador/eventos')
@@ -33,8 +46,25 @@ function ListaDeMisEventos() {
       .catch((e) => setError(e.message))
   }, [])
 
+  // CU-22: el servidor devuelve el evento con su nuevo estado, así que pasa a la otra pestaña
+  const cambiarEstado = async (evento, accion) => {
+    setEnviando(true)
+    setError('')
+    setAviso('')
+    try {
+      const cambiado = await pedir(`/api/organizador/eventos/${evento.id}/${accion.ruta}`, { metodo: 'POST' })
+      setEventos(eventos.map((otro) => (otro.id === cambiado.id ? cambiado : otro)))
+      setAviso(`"${cambiado.titulo}" ${accion.aviso}`)
+    } catch (e) {
+      setError(e.message)
+    }
+    setEnviando(false)
+  }
+
   const delEstado = (clave) => (eventos ?? []).filter((evento) => evento.estado === clave)
   const visibles = delEstado(pestana)
+  // Los eventos de una misma pestaña comparten el estado y, por lo tanto, la acción
+  const { fila, accion } = ESTADOS.find((estado) => estado.clave === pestana)
 
   return (
     <section>
@@ -60,7 +90,12 @@ function ListaDeMisEventos() {
         ))}
       </div>
 
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      {aviso && <p role="status">{aviso}</p>}
       {!error && eventos === null && <p className="suave">Cargando…</p>}
       {eventos !== null && visibles.length === 0 && (
         <p className="suave">No tenés eventos {ESTADOS.find((e) => e.clave === pestana).pestana.toLowerCase()}.</p>
@@ -83,8 +118,22 @@ function ListaDeMisEventos() {
                   {evento.estado === 'ACTIVO' ? <Enlace a={`/eventos/${evento.id}`}>{evento.titulo}</Enlace> : evento.titulo}
                 </td>
                 <td>{fechaYHora(evento.fechaInicio)}</td>
-                <td>{ESTADOS.find((e) => e.clave === evento.estado)?.fila}</td>
-                <td>{evento.editable && <Enlace a={`/organizador/eventos/${evento.id}/editar`}>Editar</Enlace>}</td>
+                <td>{fila}</td>
+                <td>
+                  <div className="acciones">
+                    {evento.editable && <Enlace a={`/organizador/eventos/${evento.id}/editar`}>Editar</Enlace>}
+                    {accion && (
+                      <button
+                        type="button"
+                        className="enlace"
+                        disabled={enviando}
+                        onClick={() => cambiarEstado(evento, accion)}
+                      >
+                        {accion.texto}
+                      </button>
+                    )}
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>

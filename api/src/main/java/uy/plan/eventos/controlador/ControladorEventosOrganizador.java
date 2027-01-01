@@ -63,4 +63,15 @@ public class ControladorEventosOrganizador {
 			@RequestPart(name = "galeria", required = false) List<MultipartFile> galeria) {
 		return servicioEventos.editar(Long.valueOf(autenticacion.getName()), id, datos, conservadas, portada, galeria);
 	}
+
+	// CU-22 Inactivar o reactivar un evento: devuelve el evento con su nuevo estado
+	@PostMapping("/{id}/inactivar")
+	public EventoDelOrganizadorDto inactivar(Authentication autenticacion, @PathVariable Long id) {
+		return servicioEventos.inactivar(Long.valueOf(autenticacion.getName()), id);
+	}
+
+	@PostMapping("/{id}/reactivar")
+	public EventoDelOrganizadorDto reactivar(Authentication autenticacion, @PathVariable Long id) {
+		return servicioEventos.reactivar(Long.valueOf(autenticacion.getName()), id);
+	}
 }

@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static uy.plan.comun.imagenes.ImagenesDePrueba.imagen;
@@ -61,7 +62,10 @@ import uy.plan.eventos.repositorio.RepositorioEventos;
 import uy.plan.eventos.servicios.ServicioCatalogos;
 import uy.plan.eventos.servicios.ServicioEventos;
 
-/** Recorre por HTTP la publicación (CU-19) y la edición (CU-21) de un evento con sus imágenes y las listas del formulario. */
+/**
+ * Recorre por HTTP la publicación (CU-19), la edición (CU-21) y la inactivación (CU-22) de un evento, y las listas del
+ * formulario.
+ */
 @WebMvcTest({ ControladorEventosOrganizador.class, ControladorCatalogos.class })
 @Import({ ConfiguracionSeguridad.class, ServicioTokens.class, ServicioEventos.class, ServicioCatalogos.class,
 		GlobalExceptionHandler.class, OptimizadorDeImagenes.class, ControladorEventosOrganizadorTest.RelojFijo.class })
@@ -295,6 +299,41 @@ class ControladorEventosOrganizadorTest {
 	}
 
 	@Test
+	void elOrganizadorInactivaYReactivaSuEvento() throws Exception {
+		Evento evento = guardado(1L);
+
+		cambiarEstado("inactivar")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.titulo").value("Jazz"))
+			.andExpect(jsonPath("$.estado").value("INACTIVO"));
+		assertThat(evento.getEstado()).isEqualTo(EstadoEvento.INACTIVO);
+
+		cambiarEstado("reactivar")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.estado").value("ACTIVO"));
+		assertThat(evento.getEstado()).isEqualTo(EstadoEvento.ACTIVO);
+	}
+
+	@Test
+	void unEventoOcultoPorElAdministradorNoSePuedeReactivar() throws Exception {
+		Evento evento = guardado(1L);
+		ReflectionTestUtils.setField(evento, "estado", EstadoEvento.OCULTO);
+
+		cambiarEstado("reactivar")
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.mensaje").value("Solo se pueden reactivar los eventos inactivos que no hayan terminado"));
+		assertThat(evento.getEstado()).isEqualTo(EstadoEvento.OCULTO);
+	}
+
+	@Test
+	void unEventoDeOtroOrganizadorNoSePuedeInactivar() throws Exception {
+		Evento ajeno = guardado(3L);
+
+		cambiarEstado("inactivar").andExpect(status().isNotFound());
+		assertThat(ajeno.getEstado()).isEqualTo(EstadoEvento.ACTIVO);
+	}
+
+	@Test
 	void unUsuarioSinPerfilDeOrganizadorNoVeElPanel() throws Exception {
 		Usuario luis = usuario(2, "luis@ejemplo.com", "hash");
 		when(usuarios.findById(2L)).thenReturn(Optional.of(luis));
@@ -317,6 +356,10 @@ class ControladorEventosOrganizadorTest {
 	// Como lo envía la aplicación web: los datos en JSON en la parte "datos" y las imágenes como archivos
 	private ResultActions publicar(String token, String datos, MockMultipartFile... imagenes) throws Exception {
 		return enviar(multipart(PUBLICAR), token, datos, imagenes);
+	}
+
+	private ResultActions cambiarEstado(String accion) throws Exception {
+		return mvc.perform(post(PUBLICAR + "/5/" + accion).header("Authorization", "Bearer " + tokenDeOrganizador));
 	}
 
 	// Al editar se agrega la parte "conservadas", con las imágenes que quedan

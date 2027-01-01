@@ -297,6 +297,16 @@ public class Evento {
 		estado = estadoActual(ahora);
 	}
 
+	// RF-64: deja de mostrarse al público, sin eliminarlo. El estado actual decide si se puede
+	public void inactivar(LocalDateTime ahora) {
+		estado = estadoActual(ahora).inactivar();
+	}
+
+	// RF-65: vuelve a mostrarse al público
+	public void reactivar(LocalDateTime ahora) {
+		estado = estadoActual(ahora).reactivar();
+	}
+
 	// Lo que se muestra al público en el listado: activo y todavía vigente
 	public boolean seMuestraEnElListado(LocalDateTime ahora) {
 		return esVisibleAlPublico() && estaVigente(ahora);
